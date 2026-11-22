@@ -8,17 +8,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration.Json;
 var builder = WebApplication.CreateBuilder(args);
-var configRoot = (IConfigurationRoot)builder.Configuration;
-
-foreach (var provider in configRoot.Providers)
-{
-    if (provider.TryGet("SeedAdmin:Password", out var value))
-    {
-        Console.WriteLine(
-            $"{provider}: Length = {value?.Length}, Special = {value?.Any(c => !char.IsLetterOrDigit(c))}"
-        );
-    }
-}
 // Add services to the container.
 
 builder.Services.AddControllers();
@@ -28,7 +17,7 @@ builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 //builder.Services.AddScoped<IdentityUser>();
 
-builder.Services
+builder.Services//Binding-> to join the jwt with class jwtoptions to read the configrations
     .AddOptions<JwtOptions>()
     .BindConfiguration(JwtOptions.SectionName)
     .ValidateDataAnnotations()
@@ -69,8 +58,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
 app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 
 
