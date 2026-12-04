@@ -14,7 +14,9 @@ namespace Application.Options
         [Required]
         [MinLength(8)]
         public string? Password { get; set; }
+
         [Required]
+        [MinLength(2)]
         public string? FullName { get; set; }
     }
 }

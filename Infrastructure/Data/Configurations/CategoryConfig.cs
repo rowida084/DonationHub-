@@ -16,10 +16,12 @@ namespace Infrastructure.Data.Configurations
             builder.HasKey(x => x.Id);
 
             // NameAr
+            builder.HasIndex(x => x.NameAr);
             builder.Property(x => x.NameAr)
                    .IsRequired();
 
             // NameEn
+            builder.HasIndex(x => x.NameEn);
             builder.Property(x => x.NameEn)
                    .IsRequired();
 

@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Domain.Entities
+﻿namespace Domain.Entities
 {
     public class RefreshToken
     {
@@ -17,7 +13,7 @@ namespace Domain.Entities
         private RefreshToken() { }
 
         public static RefreshToken Create
-            ( Guid userId, string tokenHash, DateTime createdAt, DateTime expiresAt)
+            (Guid userId, string tokenHash, DateTime createdAt, DateTime expiresAt)
         {
             if (userId == Guid.Empty)
                 throw new ArgumentException("UserId is required.");
@@ -38,6 +34,24 @@ namespace Domain.Entities
                 RevokedAt = null,
                 ReplacedByTokenId = null
             };
+        }
+        
+        public  void Revoke(DateTime revokedAt)
+        {
+            if (RevokedAt != null)
+            {
+                throw new InvalidOperationException("Refresh token is already revoked.");
+            }
+         RevokedAt = revokedAt; 
+        }
+
+        public void MarkAsReplaced(Guid newTokenID)
+        {
+            if (newTokenID == Guid.Empty)
+                throw new InvalidOperationException("New token ID is required.");
+            if (ReplacedByTokenId != null)
+                throw new InvalidOperationException("Refresh token is already replaced.");
+            ReplacedByTokenId = newTokenID;
         }
     }
 }

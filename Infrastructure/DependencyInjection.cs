@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
@@ -34,35 +35,39 @@ namespace Infrastructure
                 options.Password.RequireUppercase = true;
                 options.Password.RequireLowercase = true;
                 options.Password.RequireDigit = true;
+                options.Password.RequireNonAlphanumeric = false;
                 options.User.RequireUniqueEmail = true;
             }
             ).AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<AppDbContext>()
              .AddDefaultTokenProviders();
 
-            var jwtOptions = configuration.
-               GetSection(JwtOptions.SectionName).Get<JwtOptions>();
-
+            
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(options=>
+    .AddJwtBearer();
+
+            services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<IOptions<JwtOptions>>((options, jwtSettings) =>
                 {
+                    var jwtOptions = jwtSettings.Value;
+
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
-                        ValidIssuer = jwtOptions!.Issuer,
+                        ValidIssuer = jwtOptions.Issuer,
+
                         ValidateAudience = true,
                         ValidAudience = jwtOptions.Audience,
-                        ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SecretKey!)),
-                        ValidateLifetime = true,
-                        ClockSkew=TimeSpan.Zero,
-                       // NameClaimType = JwtRegisteredClaimNames.Name,
-                        //RoleClaimType = "role"
-                    };
-                  
-            });
 
-            services.AddAuthentication();
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(
+                            Encoding.UTF8.GetBytes(jwtOptions.SecretKey!)),
+
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero
+                    };
+                });
+
             services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             {
                 options.UseSqlServer(
@@ -79,6 +84,9 @@ namespace Infrastructure
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IdentitySeeder>();
             services.AddScoped<ITokenService, TokenService>();
+            services.AddSingleton<TimeProvider>(TimeProvider.System);
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IAdminService, AdminService>();
 
             return services;
         }
