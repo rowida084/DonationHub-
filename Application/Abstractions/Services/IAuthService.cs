@@ -1,4 +1,4 @@
-﻿using Application.Features.Auth;
+﻿using Application.Common;
 using Application.Features.Auth.DTOs;
 using System;
 using System.Collections.Generic;
@@ -8,10 +8,10 @@ namespace Application.Abstractions.Services
 {
     public interface IAuthService
     {
-         Task<AuthResult> RegisterAsync(RegisterRequest request);
-         Task<AuthResultOfT<LoginResponse>> LoginAsync(LoginRequest request);
-        Task<AuthResultOfT<LoginResponse>> RefreshAsync(RefreshRequest request);
-        Task<AuthResult> LogoutAsync(RefreshRequest request,Guid userId);
-        Task<AuthResultOfT<CurrentUserResponse>> GetCurrentUserAsync(Guid userId);
+         Task<Result> RegisterAsync(RegisterRequest request);
+         Task<ResultOfT<LoginResponse>> LoginAsync(LoginRequest request);
+        Task<ResultOfT<LoginResponse>> RefreshAsync(RefreshRequest request);
+        Task<Result> LogoutAsync(RefreshRequest request,Guid userId);
+        Task<ResultOfT<CurrentUserResponse>> GetCurrentUserAsync(Guid userId);
     }
 }

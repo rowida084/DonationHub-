@@ -1,4 +1,5 @@
 ﻿using Application.Abstractions.Services;
+using Application.Common;
 using Application.Features.Auth.DTOs;
 using Domain.Constatnts;
 using Microsoft.AspNetCore.Authorization;
@@ -20,7 +21,7 @@ namespace Api.Controllers
         [HttpPost("staff")]
         public async Task<IActionResult> CreateStaff([FromBody] CreateStaffRequest request)
         {
-            AuthResult result = await _adminService.CreateStaffAsync(request);
+            Result result = await _adminService.CreateStaffAsync(request);
 
             if (result.Success)
             {

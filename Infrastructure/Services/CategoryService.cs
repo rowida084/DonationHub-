@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Application.Features
+namespace Infrastructure.Identity
 {
-    public  class Categories
+    internal class CategoryService
     {
     }
 }

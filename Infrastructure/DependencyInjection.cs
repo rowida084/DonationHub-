@@ -8,6 +8,7 @@ using Infrastructure.Data;
 using Infrastructure.Identity;
 using Infrastructure.Interceptors;
 using Infrastructure.Repositories;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +45,7 @@ namespace Infrastructure
 
             
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer();
+            .AddJwtBearer();
 
             services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
                 .Configure<IOptions<JwtOptions>>((options, jwtSettings) =>
@@ -87,7 +88,7 @@ namespace Infrastructure
             services.AddSingleton<TimeProvider>(TimeProvider.System);
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IAdminService, AdminService>();
-
+            services.AddScoped<ICategoryService, CategoryService>();
             return services;
         }
     }

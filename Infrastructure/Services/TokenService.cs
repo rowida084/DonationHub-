@@ -10,7 +10,7 @@ using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text;
 
-namespace Infrastructure.Identity
+namespace Infrastructure.Services
 {
     public class TokenService : ITokenService
     {

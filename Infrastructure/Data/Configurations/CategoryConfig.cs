@@ -16,14 +16,14 @@ namespace Infrastructure.Data.Configurations
             builder.HasKey(x => x.Id);
 
             // NameAr
-            builder.HasIndex(x => x.NameAr);
+            builder.HasIndex(x => x.NameAr).IsUnique();
             builder.Property(x => x.NameAr)
-                   .IsRequired();
+                   .IsRequired().HasMaxLength(100);
 
             // NameEn
-            builder.HasIndex(x => x.NameEn);
+            builder.HasIndex(x => x.NameEn).IsUnique();
             builder.Property(x => x.NameEn)
-                   .IsRequired();
+                   .IsRequired().HasMaxLength(100);
 
             // DescriptionAr
             builder.Property(x => x.DescriptionAr);
@@ -38,13 +38,6 @@ namespace Infrastructure.Data.Configurations
             // UpdatedAt
             builder.Property(x => x.UpdatedAt)
                    .IsRequired();
-
-            // Indexes
-            builder.HasIndex(x => x.NameAr)
-                   .IsUnique();
-
-            builder.HasIndex(x => x.NameEn)
-                   .IsUnique();
 
             //Relationships
             builder.HasMany<Campaign>()

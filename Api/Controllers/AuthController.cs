@@ -1,5 +1,5 @@
 ﻿using Application.Abstractions.Services;
-using Application.Features.Auth;
+using Application.Common;
 using Application.Features.Auth.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -21,7 +21,7 @@ namespace Api.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
-            AuthResult result= await _authService.RegisterAsync(request);
+            Result result= await _authService.RegisterAsync(request);
             if(result.Success)
             {
                 return StatusCode(StatusCodes.Status201Created);
@@ -40,7 +40,7 @@ namespace Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody]LoginRequest request)
         {
-             AuthResultOfT < LoginResponse > result = await _authService.LoginAsync(request);
+             ResultOfT < LoginResponse > result = await _authService.LoginAsync(request);
             if (result.Success)
             {
                 return Ok(result.Data);
@@ -57,7 +57,7 @@ namespace Api.Controllers
         [HttpPost("refresh")]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshRequest request)
         {
-            AuthResultOfT < LoginResponse > result= await _authService.RefreshAsync(request);
+            ResultOfT < LoginResponse > result= await _authService.RefreshAsync(request);
             if(result.Success)
             {
                 return Ok(result.Data);
@@ -87,7 +87,7 @@ namespace Api.Controllers
                 return Unauthorized();
             }
             
-            AuthResult result=await _authService.LogoutAsync(request, userId);
+            Result result=await _authService.LogoutAsync(request, userId);
             if (result.Success)
             {
                 return Ok();
@@ -112,7 +112,7 @@ namespace Api.Controllers
             {
                 return Unauthorized();
             }
-          AuthResultOfT<CurrentUserResponse> result =await _authService.GetCurrentUserAsync(userId);
+          ResultOfT<CurrentUserResponse> result =await _authService.GetCurrentUserAsync(userId);
             if(result.Success)
             {
                   return Ok(result.Data);
