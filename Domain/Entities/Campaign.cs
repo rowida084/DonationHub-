@@ -88,7 +88,8 @@ namespace Domain.Entities
         private void EnsureCanUpdateEndDate(DateTime newEndDate, DateTime currentTime)
         {
             if (newEndDate <= currentTime)
-                throw new InvalidCastException("The new end date must be in the future");
+                throw new ArgumentException("The new end date must be in the future",
+                    nameof(newEndDate));
         }
         public void UpdateEndDate(DateTime newEndDate, DateTime currentTime)
         {
