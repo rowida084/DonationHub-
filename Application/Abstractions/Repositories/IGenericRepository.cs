@@ -12,5 +12,7 @@ namespace Application.Abstractions.Repositories
         void Update(T entity);
         void Remove(T entity);
         Task<T?> GetFirstOrDefaultAsync(Expression<Func<T,bool>> predicate);
+        Task<List<T>> GetAllAsync();
+        Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, bool ignoreQueryFilters = false);
     }
 }

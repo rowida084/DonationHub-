@@ -18,6 +18,7 @@ namespace Api.Controllers
         {
             _authService = authService;
         }
+        [AllowAnonymous]
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterRequest request)
         {
@@ -37,6 +38,7 @@ namespace Api.Controllers
             }
         }
 
+        [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody]LoginRequest request)
         {
@@ -54,6 +56,7 @@ namespace Api.Controllers
                 return BadRequest(new { error = result.ErrorCode });
             }
         }
+        [AllowAnonymous]
         [HttpPost("refresh")]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshRequest request)
         {

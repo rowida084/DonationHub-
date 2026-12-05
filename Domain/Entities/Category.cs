@@ -25,9 +25,12 @@ namespace Domain.Entities
         {
             if (string.IsNullOrWhiteSpace(nameAr))
                 throw new ArgumentException("Arabic name is required.");
-
+            if (nameAr.Length > 100)
+                throw new ArgumentException("Arabic name cannot exceed 100 characters.");
             if (string.IsNullOrWhiteSpace(nameEn))
                 throw new ArgumentException("English name is required.");
+            if (nameEn.Length > 100)
+                throw new ArgumentException("English name cannot exceed 100 characters.");
 
             return new Category
             {
@@ -40,13 +43,34 @@ namespace Domain.Entities
                 UpdatedAt = createdAt
             };
         }
-        public void Delete(bool hasCampaigns)
+        public void Delete(bool hasCampaigns,DateTime deletedAt)
         {
             if (hasCampaigns)
                 throw new InvalidOperationException(
                     "Cannot delete a category that has campaigns.");
 
-            // Deletion logic
+            this.IsDeleted = true;
+            this.DeletedAtUtc = deletedAt;
         }
+
+        public void Update(string nameAr ,string nameEn ,string? descriptionAr,
+            string? descriptionEn,DateTime updatedAt)
+        {
+            if (string.IsNullOrWhiteSpace(nameAr))
+                throw new ArgumentException("Arabic name is required.");
+            if (nameAr.Length > 100)
+                throw new ArgumentException("Arabic name cannot exceed 100 characters.");
+            if (string.IsNullOrWhiteSpace(nameEn))
+                throw new ArgumentException("English name is required.");
+            if (nameEn.Length > 100)
+                throw new ArgumentException("English name cannot exceed 100 characters.");
+
+            this.NameAr = nameAr;
+            this.NameEn=nameEn;
+            this.DescriptionAr = descriptionAr;
+            this.DescriptionEn = descriptionEn;
+            this.UpdatedAt = updatedAt;
+        }
+           
     }
 }

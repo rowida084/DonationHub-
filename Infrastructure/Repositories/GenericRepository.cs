@@ -23,7 +23,8 @@ namespace Infrastructure.Repositories
 
         public async Task<T?> GetByIdAsync(Guid id)
         {
-            return await _context.Set<T>().FindAsync(id);
+            return await _context.Set<T>()
+                .FirstOrDefaultAsync(x => EF.Property<Guid>(x, "Id") == id);
         }
         public void Remove(T entity)
         {
@@ -36,6 +37,24 @@ namespace Infrastructure.Repositories
         public async Task<T?> GetFirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
         {
            return await  _context.Set<T>().FirstOrDefaultAsync(predicate);
+        }
+        
+        public async Task<List<T>> GetAllAsync()
+        {
+            return await _context.Set<T>().ToListAsync();
+        }
+
+        public async Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, bool ignoreQueryFilters = false)
+        {
+
+            IQueryable<T> query = _context.Set<T>();
+
+            if (ignoreQueryFilters)
+            {
+                query = query.IgnoreQueryFilters();
+            }
+
+            return await query.AnyAsync(predicate);
         }
     }
 }
