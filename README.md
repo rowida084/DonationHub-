@@ -501,6 +501,115 @@ It includes:
 - Database migrations and seed data.
 - OpenAPI documentation with Scalar.
 
+
+##### CQRS Migration with MediatR
+
+### Overview
+
+The application follows the CQRS (Command Query Responsibility Segregation) pattern using MediatR 12.5.0.
+
+Each use case is organized into its own feature slice under `Application/Features`, containing the request, handler, validator, and DTOs when needed.
+
+The controllers are kept thin: they receive HTTP requests, send commands or queries through MediatR, and map the returned results to HTTP responses.
+
+### Feature Organization
+
+Feature slices are organized by module and use case:
+
+```text
+Application/
+└── Features/
+    ├── Auth/
+    │   ├── Register/
+    │   ├── Login/
+    │   ├── RefreshToken/
+    │   ├── Logout/
+    │   ├── GetCurrentUser/
+    │   └── CreateStaff/
+    │
+    └── Categories/
+        ├── CreateCategory/
+        ├── GetAllCategories/
+        ├── GetCategoryById/
+        ├── UpdateCategory/
+        └── DeleteCategory/
+```
+
+Each command or query has a dedicated handler implementing the corresponding `IRequestHandler<TRequest, TResponse>` interface.
+
+### Read/Write Separation
+
+The application separates write operations from read operations.
+
+**1. Write Operations — Generic Repository and Unit of Work**
+
+Commands that modify application state use the Generic Repository and Unit of Work.
+
+- The Generic Repository handles entity operations such as adding, updating, and removing entities.
+- The Unit of Work commits changes to the database through `CompleteAsync()`.
+- Business operations remain inside their respective handlers and domain entities.
+
+**Why?**
+
+This keeps persistence operations consistent and separates application business workflows from the underlying data access implementation.
+
+**2. Read Operations — Direct DbContext Access**
+
+Queries can access the database directly through the `IAppDbContext` abstraction.
+
+Read operations use:
+
+- `AsNoTracking()` to avoid unnecessary change tracking.
+- `Select()` to project database entities directly into DTOs.
+- `ToListAsync()` or `FirstOrDefaultAsync()` to execute the query asynchronously.
+
+**Why?**
+
+Read operations do not need to modify tracked entities or use the Unit of Work. Direct projections retrieve only the required fields, reducing unnecessary data loading and avoiding repository overhead.
+
+The `IAppDbContext` abstraction is defined in the Application layer and implemented by Infrastructure, preserving the Clean Architecture dependency direction.
+
+### Validation
+
+FluentValidation is used to validate incoming commands and queries.
+
+Validators are registered through Application dependency injection and executed automatically by the MediatR validation pipeline behavior.
+
+This keeps input validation separate from handlers and controllers.
+
+### HTTP Response Mapping
+
+Controllers map successful results to appropriate HTTP responses:
+
+| Operation | HTTP Response |
+|---|---|
+| Create | 201 Created |
+| Read | 200 OK |
+| Update | 200 OK |
+| Delete | 204 No Content |
+| Not Found | 404 Not Found |
+| Duplicate resource | 409 Conflict |
+| Invalid input | 400 Bad Request |
+
+Centralized exception handling and RFC 9457 ProblemDetails are addressed in Task 6.
+
+### Package Version
+
+MediatR is pinned to version `12.5.0` to avoid automatic upgrades to versions requiring a commercial license.
+
+```xml
+<PackageReference Include="MediatR" Version="[12.5.0]" />
+```
+
+### Task 1 Progress
+
+- Categories CRUD operations migrated to CQRS.
+- Identity operations migrated to CQRS: Register, Login, Refresh Token, Logout, Get Current User, and Create Staff.
+- Campaign endpoints are scheduled for implementation as part of the Campaigns module.
+- Final verification of all Sprint 1 use cases (IDN-01 to IDN-12 and CAT-01 to CAT-04) is still required.
+- Read/Write split compliance and request/response type requirements must be reviewed before marking Task 1 complete.
+
+
 The README will be updated as additional sprint features are implemented.
 
 ---
