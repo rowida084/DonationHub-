@@ -502,9 +502,9 @@ It includes:
 - OpenAPI documentation with Scalar.
 
 
-##### CQRS Migration with MediatR
+### CQRS Migration with MediatR
 
-### Overview
+## Overview
 
 The application follows the CQRS (Command Query Responsibility Segregation) pattern using MediatR 12.5.0.
 
@@ -601,13 +601,6 @@ MediatR is pinned to version `12.5.0` to avoid automatic upgrades to versions re
 <PackageReference Include="MediatR" Version="[12.5.0]" />
 ```
 
-### Task 1 Progress
-
-- Categories CRUD operations migrated to CQRS.
-- Identity operations migrated to CQRS: Register, Login, Refresh Token, Logout, Get Current User, and Create Staff.
-- Campaign endpoints are scheduled for implementation as part of the Campaigns module.
-- Final verification of all Sprint 1 use cases (IDN-01 to IDN-12 and CAT-01 to CAT-04) is still required.
-- Read/Write split compliance and request/response type requirements must be reviewed before marking Task 1 complete.
 
 
 The README will be updated as additional sprint features are implemented.
