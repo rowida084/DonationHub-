@@ -1,4 +1,4 @@
-﻿using Application.Abstractions;
+﻿using Application.Abstractions.Interfaces;
 using Application.Abstractions.Repositories;
 using Application.Abstractions.Services;
 using Application.Common;
@@ -6,6 +6,7 @@ using Application.Features.Auth.DTOs;
 using Application.Options;
 using Domain.Constatnts;
 using Domain.Entities;
+using Infrastructure.Identity;
 using Infrastructure.Repositories;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;

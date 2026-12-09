@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Text;
 using Domain.Entities;
 using DonationHub.Domain.Entities;
+using Infrastructure.Identity;
 
 namespace Infrastructure.Data.Configurations
 {

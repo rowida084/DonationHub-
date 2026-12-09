@@ -39,7 +39,7 @@ namespace DonationHub.Domain.Entities
             if (donorUserId == Guid.Empty)
                 throw new ArgumentException("DonorUserId is required.");
 
-            if (amount < 1 && amount > 1000000)
+            if (amount < 1 ||amount > 1000000)
                 throw new ArgumentException("Invalid amount (The amount must be >= 1.00 and <=1000000)");
 
             return new Donation

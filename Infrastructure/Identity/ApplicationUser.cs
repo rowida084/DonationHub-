@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Domain.Entities.Contract;
 using Microsoft.AspNetCore.Identity;
-namespace Domain.Entities
+namespace Infrastructure.Identity
 {
     public class ApplicationUser : IdentityUser<Guid> , ISoftDeletable
     {

@@ -1,4 +1,4 @@
-﻿using Application.Abstractions;
+﻿using Application.Abstractions.Interfaces;
 using Infrastructure.Data;
 using System;
 using System.Collections.Generic;

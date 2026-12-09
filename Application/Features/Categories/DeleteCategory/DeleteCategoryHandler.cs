@@ -1,0 +1,51 @@
+﻿
+using Application.Abstractions.Interfaces;
+using Application.Abstractions.Repositories;
+using Application.Common;
+using Domain.Entities;
+using MediatR;
+
+namespace Application.Features.Categories.DeleteCategory
+{
+    public class DeleteCategoryHandler : IRequestHandler<DeleteCategoryCommand, ResultOfT<bool>>
+    {
+        private readonly IGenericRepository<Category> _categoryRepository;
+        private readonly IGenericRepository<Campaign> _campaignRepository;
+        private readonly TimeProvider _timeProvider;
+        private readonly IUnitOfWork _unitOfWork;
+
+        public DeleteCategoryHandler(
+            IGenericRepository<Category> categoryRepository,
+            TimeProvider timeProvider,
+            IUnitOfWork unitOfWork,
+            IGenericRepository<Campaign> campaignRepository)
+        {
+            _categoryRepository = categoryRepository;
+            _timeProvider = timeProvider;
+            _unitOfWork = unitOfWork;
+            _campaignRepository = campaignRepository;
+        }
+
+        public async Task<ResultOfT<bool>> Handle(
+            DeleteCategoryCommand request,
+            CancellationToken cancellationToken)
+        {
+            Category? category = await _categoryRepository.GetByIdAsync(request.Id);
+
+            if (category == null)
+                return ResultOfT<bool>.Failed("Category.NotFound");
+
+            bool hasCampaign = await _campaignRepository.AnyAsync(
+                c => c.CategoryId == request.Id && !c.IsDeleted);
+
+            if (hasCampaign)
+                return ResultOfT<bool>.Failed("Category.HasCampaigns");
+
+            category.Delete(hasCampaign, _timeProvider.GetUtcNow().UtcDateTime);
+
+            await _unitOfWork.CompleteAsync();
+
+            return ResultOfT<bool>.Succeeded(true);
+        }
+    }
+}

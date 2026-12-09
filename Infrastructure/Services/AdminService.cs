@@ -5,6 +5,7 @@ using Application.Features.Auth.DTOs;
 using Application.Options;
 using Domain.Constatnts;
 using Domain.Entities;
+using Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;

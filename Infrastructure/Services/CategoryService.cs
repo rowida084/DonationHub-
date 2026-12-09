@@ -1,4 +1,4 @@
-﻿using Application.Abstractions;
+﻿using Application.Abstractions.Interfaces;
 using Application.Abstractions.Repositories;
 using Application.Abstractions.Services;
 using Application.Common;

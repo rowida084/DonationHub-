@@ -13,5 +13,6 @@ namespace Application.Abstractions.Services
         Task<ResultOfT<LoginResponse>> RefreshAsync(RefreshRequest request);
         Task<Result> LogoutAsync(RefreshRequest request,Guid userId);
         Task<ResultOfT<CurrentUserResponse>> GetCurrentUserAsync(Guid userId);
+        Task<Result> LogoutAsync(string refreshToken, Guid userId);
     }
 }

@@ -1,5 +1,4 @@
-﻿
-using Application.Abstractions;
+﻿using Application.Abstractions.Interfaces;
 using Application.Abstractions.Repositories;
 using Application.Abstractions.Services;
 using Application.Options;
@@ -12,6 +11,7 @@ using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -77,6 +77,9 @@ namespace Infrastructure
                 options.AddInterceptors(
                     serviceProvider.GetRequiredService<SoftDeleteInterceptor>());
             });
+
+            services.AddScoped<IAppDbContext>(provider=>
+            provider.GetRequiredService<AppDbContext>());
 
             services.AddScoped(
                 typeof(IGenericRepository<>),
