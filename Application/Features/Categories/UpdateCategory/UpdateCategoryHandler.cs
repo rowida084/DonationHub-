@@ -24,7 +24,7 @@ namespace Application.Features.Categories.UpdateCategory
             Category? category = await _categoryRepository.GetByIdAsync(request.Id, cancellationToken);
             if (category == null)
             {
-                return ResultOfT<CategoryResponse>.Failed("Category.NotFound");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.NotFound", "The requested category was not found.", ErrorType.NotFound));
             }
             bool isDuplicate = await _categoryRepository.AnyAsync
                 (x => !x.IsDeleted && x.Id != request.Id &&
@@ -32,7 +32,8 @@ namespace Application.Features.Categories.UpdateCategory
 
             if (isDuplicate)
             {
-                return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.DuplicateName","Category name already exists.",
+                    ErrorType.Conflict));
             }
 
             category!.Update(request.NameAr, request.NameEn, request.DescriptionAr, request.DescriptionEn,

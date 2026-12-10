@@ -1,4 +1,5 @@
-﻿using Application.Abstractions.Services;
+﻿using Api.Extensions;
+using Application.Abstractions.Services;
 using Application.Common;
 using Application.Features.Auth.CreateStaff;
 using Application.Features.Auth.DTOs;
@@ -31,28 +32,20 @@ namespace Api.Controllers
             {
                 return StatusCode(StatusCodes.Status201Created);
             }
-           
-            return result.ErrorCode switch
-            {   "Auth.WeakPassword" => BadRequest(new { error = result.ErrorCode }),
 
-                "Auth.InvalidRequest" => BadRequest(new { error = result.ErrorCode }),
 
-                "Auth.InvalidStaffRole" => BadRequest(new { error = result.ErrorCode }),
+            if (result.Success)
+                return Ok();
 
-                "Auth.InvalidPreferredLanguage" => BadRequest(new { error = result.ErrorCode }),
+            return StatusCode(
+                result.Error!.Type.ToStatusCode(),
+                new
+                {
+                    error = result.Error.Code,
+                    message = result.Error.Message
+                }
+            );
 
-                "Auth.EmailAlreadyExists" => Conflict(new { error = result.ErrorCode }),
-
-                "Auth.InvalidEmail" => BadRequest(new { error = result.ErrorCode }),
-
-                "Auth.StaffCreationFailed" => StatusCode(StatusCodes.Status500InternalServerError,
-                   new { error = result.ErrorCode }),
-
-                "Auth.RoleAssignmentFailed" => StatusCode(StatusCodes.Status500InternalServerError,
-                    new { error = result.ErrorCode }),
-
-                _ => StatusCode(StatusCodes.Status500InternalServerError)
-            };
         }
     }
 }

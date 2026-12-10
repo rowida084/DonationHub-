@@ -1,18 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Application.Common
+﻿namespace Application.Common
 {
     public class Result
     {
         public bool Success { get; private set; }
-        public string? ErrorCode { get; private set; }
+        public Error? Error { get; private set; }
 
-        private Result(bool success, string? errorCode)
+        private Result(bool success, Error error)
         {
             Success = success;
-            ErrorCode = errorCode;
+            Error = error;
         }
 
         public static Result Succeeded()
@@ -20,9 +16,9 @@ namespace Application.Common
             return new Result(true, null);
         }
 
-        public static Result Failed(string errorCode)
+        public static Result Failed(Error error)
         {
-            return new Result(false, errorCode);
+            return new Result(false, error);
         }
     }
 }

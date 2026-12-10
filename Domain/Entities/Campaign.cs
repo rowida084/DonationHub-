@@ -1,10 +1,5 @@
 ﻿using Domain.Entities.Contract;
 using DonationHub.Domain.Entities;
-using DonationHub.Domain.Enums;
-using System;
-using System.Collections.Generic;
-using System.Runtime.Serialization;
-using System.Text;
 
 namespace Domain.Entities
 {
@@ -35,12 +30,12 @@ namespace Domain.Entities
 
         public void EnsureCanReceiveDonation(DateTime curretDate)
         {
-            if(Status!=CampaignStatus.Active)
+            if (Status != CampaignStatus.Active)
             {
                 throw new InvalidOperationException("This Compain is not active now");
             }
 
-            if(EndDate <= curretDate)
+            if (EndDate <= curretDate)
             {
                 throw new InvalidOperationException("Campaign has expired.");
             }
@@ -57,8 +52,8 @@ namespace Domain.Entities
         DateTime currentTime,
         string? bannerFileName = null)
         {
-         
-            if (goalAmount <= 0 )
+
+            if (goalAmount <= 0)
                 throw new ArgumentException("Goal amount must be greater than zero.");
 
             if (endDate <= currentTime)
@@ -122,7 +117,7 @@ namespace Domain.Entities
 
             if (Id != donation.CampaignId)
                 throw new ArgumentException
-                    ("This donation does not belong to this campaign.",nameof(donation));
+                    ("This donation does not belong to this campaign.", nameof(donation));
 
 
             RaisedAmount += donation.Amount;
@@ -133,7 +128,7 @@ namespace Domain.Entities
             if (newGoalAmount <= 0)
                 throw new ArgumentException("Goal amount must be greater than zero.");
 
-            if (GoalAmount< RaisedAmount)
+            if (GoalAmount < RaisedAmount)
             {
                 throw new InvalidOperationException
                     ("Goal amount cannot be lower than raised amount.");
@@ -161,4 +156,4 @@ namespace Domain.Entities
             IsDeleted = true;
         }
     }
-    }
+}

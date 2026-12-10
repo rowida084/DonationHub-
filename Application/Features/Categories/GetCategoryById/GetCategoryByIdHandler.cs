@@ -29,7 +29,8 @@ namespace Application.Features.Categories.GetCategoryById
                }).FirstOrDefaultAsync(cancellationToken);
             if (response == null)
             {
-                return ResultOfT<CategoryResponse>.Failed("Category.NotFound");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.NotFound","The requested category was not found.",
+                 ErrorType.NotFound));
             }
             return ResultOfT<CategoryResponse>.Succeeded(response);
         }

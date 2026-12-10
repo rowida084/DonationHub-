@@ -36,7 +36,8 @@ namespace Infrastructure.Services
             if (request is null)
             {
                 _logger.LogWarning("Staff creation failed because the request is null.");
-                return Result.Failed("Auth.InvalidRequest");
+                return Result.Failed(new Error("Auth.InvalidRequest","The staff request is invalid.",
+                 ErrorType.Validation));
             }
             request.Role = request.Role?.Trim();
 
@@ -44,26 +45,30 @@ namespace Infrastructure.Services
           !string.Equals(request.Role, ApplicationRoles.CampaignManager, StringComparison.OrdinalIgnoreCase))
             {
                 _logger.LogWarning("Staff creation rejected because the requested role is not allowed. Role: {Role}", request.Role);
-                return Result.Failed("Auth.InvalidStaffRole");
+                return Result.Failed(new Error("Auth.InvalidStaffRole","The requested staff role is not allowed.",
+                    ErrorType.Validation));
             }
 
             if ((string.IsNullOrWhiteSpace(request.FullName)) || (string.IsNullOrWhiteSpace(request.Email)) || (string.IsNullOrWhiteSpace(request.Password)))
             {
                 _logger.LogWarning("Staff creation failed because required fields are missing.");
-                return Result.Failed("Auth.InvalidRequest");
+                return Result.Failed(new Error("Auth.InvalidRequest", "The staff request is invalid.",
+                 ErrorType.Validation));
             }
             request.PreferredLanguage ??= "en";
             request.PreferredLanguage = request.PreferredLanguage.ToLowerInvariant();
             if (request.PreferredLanguage != "en" && request.PreferredLanguage != "ar")
             {
                 _logger.LogWarning("Staff creation rejected because the preferred language is invalid. Language: {Language}", request.PreferredLanguage);
-                return Result.Failed("Auth.InvalidPreferredLanguage");
+                return Result.Failed(new Error("Auth.InvalidPreferredLanguage","The preferred language must be either English or Arabic.",
+                ErrorType.Validation));
             }
             ApplicationUser? userIsExist = await _userManager.FindByEmailAsync(request.Email);
             if (userIsExist != null)
             {
                 _logger.LogWarning("Staff creation failed because the email already exists. Email: {Email}", request.Email);
-                return Result.Failed("Auth.EmailAlreadyExists");
+                return Result.Failed(new Error("Auth.EmailAlreadyExists","An account with this email already exists.",
+         ErrorType.Conflict));
             }
 
             ApplicationUser newStaffUser = ApplicationUser.Create(request.Email, request.Email
@@ -81,7 +86,8 @@ namespace Infrastructure.Services
                         "Staff creation failed due to password validation. Email: {Email}. Errors: {Errors}",
                         request.Email, string.Join(", ", errorCodes));
 
-                    return Result.Failed("Auth.WeakPassword");
+                    return Result.Failed(new Error("Auth.WeakPassword","The password does not meet the required security criteria.",
+                     ErrorType.Validation));
                 }
 
                 if (errorCodes.Contains("InvalidEmail"))
@@ -90,7 +96,8 @@ namespace Infrastructure.Services
                         "Staff creation failed due to invalid email. Email: {Email}",
                         request.Email);
 
-                    return Result.Failed("Auth.InvalidEmail");
+                    return Result.Failed(new Error("Auth.InvalidEmail","The email address is invalid.",
+                     ErrorType.Validation));
                 }
 
                 if (errorCodes.Contains("DuplicateUserName") ||errorCodes.Contains("DuplicateEmail"))
@@ -98,15 +105,16 @@ namespace Infrastructure.Services
                     _logger.LogWarning(
                         "Staff creation failed because the email already exists. Email: {Email}",
                         request.Email);
-
-                    return Result.Failed("Auth.EmailAlreadyExists");
+                    return Result.Failed(new Error("Auth.EmailAlreadyExists","An account with this email already exists.",
+                        ErrorType.Conflict));
                 }
 
                 _logger.LogWarning(
                     "Staff creation failed due to Identity validation. Email: {Email}. Errors: {Errors}",
                     request.Email, string.Join(", ", errorCodes));
 
-                return Result.Failed("Auth.StaffCreationFailed");
+                return Result.Failed(new Error("Auth.StaffCreationFailed","An unexpected error occurred while creating the staff account.",
+                    ErrorType.Failure));
             }
 
             IdentityResult addingResult = await _userManager.AddToRoleAsync(newStaffUser, request.Role);
@@ -122,7 +130,8 @@ namespace Infrastructure.Services
                     _logger.LogError("Failed to rollback staff creation. UserId: {UserId}. Errors: {Errors}", newStaffUser.Id,
                     string.Join(", ", deleteResult.Errors.Select(e => e.Code)));
                 }
-                return Result.Failed("Auth.RoleAssignmentFailed");
+                return Result.Failed(new Error("Auth.RoleAssignmentFailed", "The staff account was created, but assigning the requested role failed.",
+                ErrorType.Failure));
             }
 
             return Result.Succeeded();

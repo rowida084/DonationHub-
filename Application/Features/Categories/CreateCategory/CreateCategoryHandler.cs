@@ -24,7 +24,15 @@ namespace Application.Features.Categories.CreateCategory
             bool isExist = await _categoryRepository.AnyAsync(c => c.NameAr == request.NameAr
                || c.NameEn == request.NameEn, cancellationToken);
             if (isExist)
-                return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+            {
+                return ResultOfT<CategoryResponse>.Failed(
+                    new Error(
+                        "Category.DuplicateName",
+                        "Category name already exists.",
+                        ErrorType.Conflict
+                    )
+                );
+            }
             Category newCategory = Category.Create
             (
               request.NameAr,

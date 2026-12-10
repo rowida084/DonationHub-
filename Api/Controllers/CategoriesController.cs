@@ -1,4 +1,5 @@
-﻿using Application.Common;
+﻿using Api.Extensions;
+using Application.Common;
 using Application.Features.Categories.CreateCategory;
 using Application.Features.Categories.DeleteCategory;
 using Application.Features.Categories.DTOs;
@@ -29,15 +30,21 @@ namespace Api.Controllers
             ResultOfT<CategoryResponse> response = await _mediator.Send(command,ct);
             if (response.Success)
             {
-                return CreatedAtAction(nameof(GetCategoryById),new { id = response.Data!.Id },response.Data);
+                return CreatedAtAction(
+                    nameof(GetCategoryById),
+                    new { id = response.Data!.Id },
+                    response.Data
+                );
             }
-            return response.ErrorCode switch
-            {
-                "Category.InvalidData" => BadRequest(new { error = response.ErrorCode }),
-                "Category.SaveFailed" => StatusCode(500, new { error = response.ErrorCode }),
-                "Category.DuplicateName" => Conflict(new { error = response.ErrorCode }),
-                _ => StatusCode(500)
-            };
+
+            return StatusCode(
+                response.Error!.Type.ToStatusCode(),
+                new
+                {
+                    error = response.Error.Code,
+                    message = response.Error.Message
+                }
+            );
         }
 
         [AllowAnonymous]
@@ -57,8 +64,18 @@ namespace Api.Controllers
         {
             ResultOfT<CategoryResponse> category = await _mediator.Send(new GetCategoryByIdQuery(id), ct);
             if (category.Success)
+            {
                 return Ok(category.Data);
-            return NotFound(new { error = category.ErrorCode });
+            }
+
+            return StatusCode(
+                category.Error!.Type.ToStatusCode(),
+                new
+                {
+                    error = category.Error.Code,
+                    message = category.Error.Message
+                }
+            );
         }
 
         [Authorize(Roles = "Admin")]
@@ -66,17 +83,20 @@ namespace Api.Controllers
         public async Task<IActionResult> UpdateCategory
             (Guid id, [FromBody] UpdateCategoryCommand command, CancellationToken ct)
         {
-            ResultOfT<CategoryResponse> response = await _mediator.Send(command with { Id = id },ct);
+            ResultOfT<CategoryResponse> response = await _mediator.Send(command with { Id = id }, ct);
             if (response.Success)
             {
                 return Ok(response.Data);
             }
-            return response.ErrorCode switch
-            {
-                "Category.NotFound" => NotFound(new { error = response.ErrorCode }),
-                "Category.DuplicateName" => Conflict(new { error = response.ErrorCode }),
-                _ => StatusCode(500)
-            };
+
+            return StatusCode(
+                response.Error!.Type.ToStatusCode(),
+                new
+                {
+                    error = response.Error.Code,
+                    message = response.Error.Message
+                }
+            );
         }
 
 
@@ -85,18 +105,20 @@ namespace Api.Controllers
         public async Task<IActionResult> DeleteCategory(Guid id, CancellationToken ct)
         {
             ResultOfT<bool> deleteResult =
-                await _mediator.Send(new DeleteCategoryCommand(id),ct);
-
+                await _mediator.Send(new DeleteCategoryCommand(id), ct);
             if (deleteResult.Success)
-                return NoContent();
-
-            return deleteResult.ErrorCode switch
             {
-                "Category.NotFound" => NotFound(new { error = deleteResult.ErrorCode }),
-                "Category.HasCampaigns" => Conflict(new { error = deleteResult.ErrorCode }),
-                _ => StatusCode(500)
-            };
-        }
+                return NoContent();
+            }
 
-    }
+            return StatusCode(
+                deleteResult.Error!.Type.ToStatusCode(),
+                new
+                {
+                    error = deleteResult.Error.Code,
+                    message = deleteResult.Error.Message
+                }
+            );
+        }
+        }
 }

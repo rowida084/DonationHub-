@@ -45,7 +45,8 @@ namespace Infrastructure.Services
             if (user == null)
             {
                 _logger.LogWarning("Login failed: user not found. Email: {Email}", request.Email);
-                return ResultOfT<LoginResponse>.Failed("Auth.InvalidCredentials");
+                return ResultOfT<LoginResponse>.Failed(new Error("Auth.InvalidCredentials","The email or password is incorrect.",
+                    ErrorType.Unauthorized));
             }
             else
             {
@@ -85,13 +86,15 @@ namespace Infrastructure.Services
                     else
                     {
                         _logger.LogWarning("Login failed: account deactivated. UserId: {UserId}", user.Id);
-                        return ResultOfT<LoginResponse>.Failed("Auth.AccountDeactivated");
+                        return ResultOfT<LoginResponse>.Failed(new Error("Auth.AccountDeactivated","Your account has been deactivated.",
+                         ErrorType.Forbidden));
                     }
                 }
                 else
                 {
                     _logger.LogWarning("Login failed: invalid password. UserId: {UserId}", user.Id);
-                    return ResultOfT<LoginResponse>.Failed("Auth.InvalidCredentials");
+                    return ResultOfT<LoginResponse>.Failed(new Error("Auth.InvalidCredentials", "The email or password is incorrect.",
+                    ErrorType.Unauthorized));
                 }
             }
         }
@@ -125,19 +128,22 @@ namespace Infrastructure.Services
                         _logger.LogError("Failed to delete user {UserId}. Errors: {Errors}",
                             newUser.Id, string.Join(", ", deleteResult.Errors.Select(e => e.Code)));
                     }
-                    return Result.Failed("Auth.RegistrationFailed");
+                    return Result.Failed(new Error("Auth.RegistrationFailed","An unexpected error occurred while registering the account.",
+                     ErrorType.Failure));
                 }
             }
             else
             {
                 if (result.Errors.Any(e => e.Code == "DuplicateEmail" || e.Code == "DuplicateUserName"))
                 {
-                    return Result.Failed("Auth.EmailAlreadyExists");
+                    return Result.Failed(new Error("Auth.EmailAlreadyExists", "An account with this email already exists.",
+                       ErrorType.Conflict));
                 }
                 _logger.LogError("Failed to create user. Errors: {Errors}",
                   string.Join(", ", result.Errors.Select(e => e.Code)));
 
-                return Result.Failed("Auth.RegistrationFailed");
+                return Result.Failed(new Error("Auth.RegistrationFailed", "An unexpected error occurred while registering the account.",
+                     ErrorType.Failure));
             }
         }
        public async Task<ResultOfT<LoginResponse>> RefreshAsync(RefreshRequest request, CancellationToken ct)
@@ -145,7 +151,8 @@ namespace Infrastructure.Services
             if (string.IsNullOrWhiteSpace(request.RefreshToken))
             {
                 _logger.LogWarning("Refresh request received without a refresh token.");
-                return ResultOfT<LoginResponse>.Failed("Auth.RefreshTokenInvalid");
+                return ResultOfT<LoginResponse>.Failed(new Error("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.",
+                ErrorType.Unauthorized));
             }
             string hashedToken = _tokenService.HashRefreshToken(request.RefreshToken);
             RefreshToken? token = await _refreshTokenRepository.GetFirstOrDefaultAsync(x => x.TokenHash == hashedToken,ct);
@@ -153,18 +160,21 @@ namespace Infrastructure.Services
             if ((token == null) || (token.ExpiresAt <= _timeProvider.GetUtcNow().UtcDateTime) || (token.RevokedAt != null) || (token.ReplacedByTokenId != null))
             { 
                 _logger.LogWarning("Refresh token validation failed. Token was not found, expired, revoked, or replaced.");
-                return ResultOfT<LoginResponse>.Failed("Auth.RefreshTokenInvalid");
+                return ResultOfT<LoginResponse>.Failed(new Error("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.",
+                     ErrorType.Unauthorized));
             }
             ApplicationUser? user = await _userManager.FindByIdAsync(token.UserId.ToString());
             if (user == null)
             {
                 _logger.LogWarning("Refresh token belongs to a non-existing user. UserId: {UserId}", token.UserId);
-                return ResultOfT<LoginResponse>.Failed("Auth.RefreshTokenInvalid");
+                return ResultOfT<LoginResponse>.Failed(new Error("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.",
+                      ErrorType.Unauthorized));
             }
             if (!user.IsActive)
             {
                 _logger.LogWarning("Refresh token rejected because user account is deactivated. UserId: {UserId}", user.Id);
-                return ResultOfT<LoginResponse>.Failed("Auth.AccountDeactivated");
+                return ResultOfT<LoginResponse>.Failed(new Error("Auth.AccountDeactivated", "Your account has been deactivated.",
+                         ErrorType.Forbidden));
             }
 
             IList<string> roles = await _userManager.GetRolesAsync(user);
@@ -199,7 +209,8 @@ namespace Infrastructure.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to rotate refresh token for user {UserId}", user.Id);
-                return ResultOfT<LoginResponse>.Failed("Auth.RefreshFailed");
+                return ResultOfT<LoginResponse>.Failed(new Error("Auth.RefreshFailed","An unexpected error occurred while refreshing the authentication token.",
+                 ErrorType.Failure));
             }
             _logger.LogInformation("Refresh token successfully rotated for user {UserId}", user.Id);
             return ResultOfT<LoginResponse>.Succeeded(response);
@@ -210,32 +221,37 @@ namespace Infrastructure.Services
             if (request == null)
             {
                 _logger.LogWarning("Refresh request received without a refresh token.");
-                return Result.Failed("Auth.RefreshTokenInvalid");
+                return Result.Failed(new Error("Auth.RefreshTokenInvalid","The refresh token is invalid, expired, or revoked.",
+                ErrorType.Unauthorized));
             }
             if (string.IsNullOrWhiteSpace(request.RefreshToken))
             {
                 _logger.LogWarning("Refresh request received without a refresh token.");
-                return Result.Failed("Auth.RefreshTokenInvalid");
+                return Result.Failed(new Error("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.",
+                    ErrorType.Unauthorized));
             }
             string hashToken = _tokenService.HashRefreshToken(request.RefreshToken);
             RefreshToken? token = await _refreshTokenRepository.GetFirstOrDefaultAsync(x => x.TokenHash == hashToken, ct);
             if (token == null)
             {
                 _logger.LogWarning("Logout failed because refresh token was not found.");
-                return Result.Failed("Auth.RefreshTokenInvalid");
+                return Result.Failed(new Error("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.",
+                      ErrorType.Unauthorized));
             }
 
             if (token.UserId != userId)
             {
                 _logger.LogWarning
                     ("Logout failed because refresh token does not belong to the authenticated user. UserId: {UserId}", userId);
-                return Result.Failed("Auth.RefreshTokenInvalid");
+                return Result.Failed(new Error("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.",
+                  ErrorType.Unauthorized));
             }
 
             if (token.RevokedAt != null)
             {
                 _logger.LogWarning("Logout failed because refresh token was already revoked.");
-                return Result.Failed("Auth.RefreshTokenInvalid");
+                return Result.Failed(new Error("Auth.RefreshTokenInvalid", "The refresh token is invalid, expired, or revoked.",
+                 ErrorType.Unauthorized));
             }
             token.Revoke(_timeProvider.GetUtcNow().UtcDateTime);
             try
@@ -249,7 +265,9 @@ namespace Infrastructure.Services
             catch (Exception e)
             {
                 _logger.LogError(e, "Failed to logout and revoke refresh token.");
-                return Result.Failed("Auth.LogoutFailed");
+                return Result.Failed(new Error("Auth.LogoutFailed",
+               "An unexpected error occurred while logging out.",
+                  ErrorType.Failure));
             }
             return Result.Succeeded();
         }
@@ -259,7 +277,8 @@ namespace Infrastructure.Services
             if (userId == Guid.Empty)
             {
                 _logger.LogWarning("Get current user failed because the provided user ID is empty.");
-                return ResultOfT<CurrentUserResponse>.Failed("Auth.InvalidUserId");
+                return ResultOfT<CurrentUserResponse>.Failed(new Error("Auth.InvalidUserId","The requested user does not exist.",
+                 ErrorType.NotFound));
             }
 
             ApplicationUser? currentUser = await _applicationUserRepository.GetByIdAsync(userId,ct);
@@ -270,7 +289,10 @@ namespace Infrastructure.Services
                     "Get current user failed because the user was not found. UserId: {UserId}",
                     userId);
 
-                return ResultOfT<CurrentUserResponse>.Failed("Auth.UserNotFound");
+                return ResultOfT<CurrentUserResponse>.Failed(new Error(
+                    "Auth.UserNotFound",
+                    "The requested user was not found.",
+                    ErrorType.NotFound));
             }
 
             CurrentUserResponse response = new CurrentUserResponse();
@@ -288,32 +310,40 @@ namespace Infrastructure.Services
             if (request is null)
             {
                 _logger.LogWarning("Staff creation failed because the request is null.");
-                return Result.Failed("Auth.InvalidRequest");
+                return Result.Failed(new Error(
+                  "Auth.InvalidRequest",
+                  "The request is invalid.",
+                  ErrorType.Validation));
             }
 
             if (request.Role != ApplicationRoles.Admin && request.Role != ApplicationRoles.CampaignManager)
             {
                 _logger.LogWarning("Staff creation rejected because the requested role is not allowed. Role: {Role}", request.Role);
-                return Result.Failed("Auth.InvalidStaffRole");
+                return Result.Failed(new Error("Auth.InvalidStaffRole", "The requested staff role is not allowed.",
+                  ErrorType.Validation));
             }
 
             if ((string.IsNullOrWhiteSpace(request.FullName)) || (string.IsNullOrWhiteSpace(request.Email)) || (string.IsNullOrWhiteSpace(request.Password)))
             {
                 _logger.LogWarning("Staff creation failed because required fields are missing.");
-                return Result.Failed("Auth.InvalidRequest");
+                return Result.Failed(new Error(
+                        "Auth.InvalidRequest",
+                        "The request is invalid.",
+                        ErrorType.Validation));
             }
             request.PreferredLanguage ??= "en";
             request.PreferredLanguage = request.PreferredLanguage.ToLowerInvariant();
             if (request.PreferredLanguage != "en" && request.PreferredLanguage != "ar")
             {
                 _logger.LogWarning("Staff creation rejected because the preferred language is invalid. Language: {Language}", request.PreferredLanguage);
-                return Result.Failed("Auth.InvalidPreferredLanguage");
+                return Result.Failed(new Error("Auth.InvalidPreferredLanguage","The preferred language must be either English or Arabic.",
+                   ErrorType.Validation));
             }
             ApplicationUser? userIsExist = await _userManager.FindByEmailAsync(request.Email);
             if (userIsExist != null)
             {
                 _logger.LogWarning("Staff creation failed because the email already exists. Email: {Email}", request.Email);
-                return Result.Failed("Auth.EmailAlreadyExists");
+                return Result.Failed(new Error("Auth.EmailAlreadyExists", "An account with this email already exists.", ErrorType.Conflict));
             }
 
             ApplicationUser newStaffUser = ApplicationUser.Create(request.Email, request.Email
@@ -324,8 +354,8 @@ namespace Infrastructure.Services
             {
                 _logger.LogWarning("Staff creation failed for email {Email}. Errors: {Errors}", request.Email,
                    string.Join(", ", result.Errors.Select(e => e.Code)));
-
-                return Result.Failed("Auth.StaffCreationFailed");
+                return Result.Failed(new Error("Auth.StaffCreationFailed","An unexpected error occurred while creating the staff account.",
+                ErrorType.Failure));
             }
 
             IdentityResult addingResult = await _userManager.AddToRoleAsync(newStaffUser, request.Role);
@@ -341,7 +371,8 @@ namespace Infrastructure.Services
                     _logger.LogError("Failed to rollback staff creation. UserId: {UserId}. Errors: {Errors}", newStaffUser.Id,
                     string.Join(", ", deleteResult.Errors.Select(e => e.Code)));
                 }
-                return Result.Failed("Auth.RoleAssignmentFailed");
+                return Result.Failed(new Error("Auth.RoleAssignmentFailed","The staff account was created, but assigning the requested role failed.",
+                  ErrorType.Failure));
             }
 
             return Result.Succeeded();

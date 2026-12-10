@@ -48,7 +48,8 @@ namespace Infrastructure.Services
             catch(ArgumentException ex)
             {
                 _logger.LogWarning(ex, "Invalid category data");
-                return  ResultOfT<CategoryResponse>.Failed("Category.InvalidData");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.InvalidData","The category data is invalid.",
+                ErrorType.Validation));
             }
 
             Category? alredyExist = await _categoryRepository.GetFirstOrDefaultAsync(x => x.NameAr == request.NameAr,ct);
@@ -56,14 +57,16 @@ namespace Infrastructure.Services
             {
                 _logger.LogWarning("Category creation rejected: Arabic name '{NameAr}' already exists."
                     ,request.NameAr);
-                return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.DuplicateName","Category name already exists.",
+                 ErrorType.Conflict));
             }
             alredyExist = await _categoryRepository.GetFirstOrDefaultAsync(x => x.NameEn == request.NameEn,ct);
             if (alredyExist != null)
             {
                 _logger.LogWarning("Category creation rejected: English name '{NameEn}' already exists.",
                          request.NameEn);
-                return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.DuplicateName","Category name already exists.",
+                 ErrorType.Conflict));
             }
 
             await _categoryRepository.AddAsync(newCategory,ct);
@@ -79,11 +82,13 @@ namespace Infrastructure.Services
                     if (sqlEx.Number == 2601 || sqlEx.Number == 2627) 
                     {
                         _logger.LogWarning(ex, "Category creation failed because the name already exists.");
-                        return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+                        return ResultOfT<CategoryResponse>.Failed(new Error("Category.DuplicateName", "Category name already exists.",
+                   ErrorType.Conflict));
                     }
                 }
                 _logger.LogError(ex, "Failed to save category");
-                return ResultOfT<CategoryResponse>.Failed("Category.SaveFailed");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.SaveFailed","An unexpected error occurred while saving the category.",
+                ErrorType.Failure));
             }
             CategoryResponse response = new CategoryResponse
             {
@@ -105,13 +110,15 @@ namespace Infrastructure.Services
             if(deletedCategory==null)
             {
                 _logger.LogWarning("Category with ID {CategoryId} was not found.", id);
-                return Result.Failed("Category.NotFound");
+                return Result.Failed(new Error("Category.NotFound","The requested category was not found.",
+                  ErrorType.NotFound));
             }
             bool hasCampaign = await _campaignRepository.AnyAsync(x=>x.CategoryId == id,ct,true);
             if (hasCampaign)
             {
                 _logger.LogWarning("Category with ID {CategoryId} cannot be deleted because it has campaigns.",id);
-               return Result.Failed("Category.HasCampaigns");
+                return Result.Failed(new Error("Category.HasCampaigns","Cannot delete a category that has associated campaigns.",
+          ErrorType.Conflict));
             }
             deletedCategory.Delete(hasCampaign,_timeProvider.GetUtcNow().UtcDateTime);
             try
@@ -121,7 +128,8 @@ namespace Infrastructure.Services
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to delete category with ID {CategoryId}.", id);
-                return Result.Failed("Category.SaveFailed");
+                return Result.Failed(new Error("Category.SaveFailed", "An unexpected error occurred while saving the category.",
+            ErrorType.Failure));
             }
             return Result.Succeeded();
         }
@@ -148,7 +156,8 @@ namespace Infrastructure.Services
             if(category == null)
             {
                 _logger.LogWarning("Category with ID {CategoryId} was not found.", id);
-                return ResultOfT<CategoryResponse>.Failed("Category.NotFound");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.NotFound","The requested category was not found.",
+       ErrorType.NotFound));
             }
             CategoryResponse response = new CategoryResponse
             {
@@ -169,8 +178,11 @@ namespace Infrastructure.Services
             if (updatedCategory == null)
             {
                 _logger.LogWarning("Category with ID {CategoryId} was not found.", id);
-
-                return ResultOfT<CategoryResponse>.Failed("Category.NotFound");
+                return ResultOfT<CategoryResponse>.Failed(new Error(
+                    "Category.NotFound",
+                    "The requested category was not found.",
+                    ErrorType.NotFound
+                ));
             }
 
             Category? existingCategory = await _categoryRepository.GetFirstOrDefaultAsync(
@@ -179,7 +191,8 @@ namespace Infrastructure.Services
             {
                 _logger.LogWarning("Category update rejected: English name '{NameEn}' already exists.",
                                      request.NameEn);
-                return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.DuplicateName", "Category name already exists.",
+              ErrorType.Conflict));
             }
 
             existingCategory = await _categoryRepository.GetFirstOrDefaultAsync(
@@ -188,7 +201,8 @@ namespace Infrastructure.Services
             {
                 _logger.LogWarning("Category update rejected: Arabic name '{NameAr}' already exists.",
                                      request.NameAr);
-                return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.DuplicateName", "Category name already exists.",
+               ErrorType.Conflict));
             }
 
             try
@@ -200,7 +214,8 @@ namespace Infrastructure.Services
             catch(ArgumentException ex)
             {
                 _logger.LogWarning(ex, "Invalid category update data.");
-                return ResultOfT<CategoryResponse>.Failed("Category.InvalidData");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.InvalidData","The category data is invalid.",
+                ErrorType.Validation));
             }
             _categoryRepository.Update(updatedCategory);
             try
@@ -214,11 +229,13 @@ namespace Infrastructure.Services
                     if (sqlEx.Number == 2601 || sqlEx.Number == 2627)
                     {
                         _logger.LogWarning(ex, "Category update failed because the name already exists.");
-                        return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
+                        return ResultOfT<CategoryResponse>.Failed(new Error( "Category.DuplicateName","Category name already exists.",
+             ErrorType.Conflict));
                     }
                 }
                 _logger.LogError(ex, "Failed to update category.");
-                return ResultOfT<CategoryResponse>.Failed("Category.SaveFailed");
+                return ResultOfT<CategoryResponse>.Failed(new Error("Category.DuplicateName", "Category name already exists.",
+                 ErrorType.Conflict));
             }
             CategoryResponse response = new CategoryResponse
             {

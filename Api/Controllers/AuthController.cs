@@ -1,4 +1,5 @@
-﻿using Application.Common;
+﻿using Api.Extensions;
+using Application.Common;
 using Application.Features.Auth.DTOs;
 using Application.Features.Auth.GetCurrentUser;
 using Application.Features.Auth.Login;
@@ -35,12 +36,19 @@ namespace Api.Controllers
             }
             else
             {
-                if (result.ErrorCode == "Auth.EmailAlreadyExists")
+                if (result.Success)
                 {
-                    return Conflict(new { error = result.ErrorCode });
+                    return Ok();
                 }
 
-                return BadRequest(new { error = result.ErrorCode });
+                return StatusCode(
+                    result.Error!.Type.ToStatusCode(),
+                    new
+                    {
+                        error = result.Error.Code,
+                        message = result.Error.Message
+                    }
+                );
             }
         }
 
@@ -53,15 +61,17 @@ namespace Api.Controllers
             {
                 return Ok(result.Data);
             }
-            else
-            {
-                if (result.ErrorCode == "Auth.InvalidCredentials")
-                    return Unauthorized(new { error = result.ErrorCode });
-                else if (result.ErrorCode == "Auth.AccountDeactivated")
-                    return StatusCode(StatusCodes.Status403Forbidden);
-                return BadRequest(new { error = result.ErrorCode });
-            }
+
+            return StatusCode(
+                result.Error!.Type.ToStatusCode(),
+                new
+                {
+                    error = result.Error.Code,
+                    message = result.Error.Message
+                }
+            );
         }
+
         [AllowAnonymous]
         [HttpPost("refresh")]
         public async Task<IActionResult> RefreshToken([FromBody] RefreshCommand request, CancellationToken ct)
@@ -73,17 +83,14 @@ namespace Api.Controllers
             }
             else
             {
-                if (result.ErrorCode == "Auth.RefreshTokenInvalid")
-                {
-                    return Unauthorized(new { error = result.ErrorCode });
-                }
-                else if (result.ErrorCode == "Auth.AccountDeactivated")
-                {
-                    return StatusCode(StatusCodes.Status403Forbidden,
-                        new { error = result.ErrorCode });
-                }
-
-                return BadRequest(new { error = result.ErrorCode });
+                return StatusCode(
+                    result.Error!.Type.ToStatusCode(),
+                    new
+                    {
+                        error = result.Error.Code,
+                        message = result.Error.Message
+                    }
+                );
             }
         }
         [Authorize]
@@ -96,19 +103,20 @@ namespace Api.Controllers
                 return Unauthorized();
             }
 
-            Result result = await _mediator.Send(request with { UserID = userId },ct);
+            Result result = await _mediator.Send(request with { UserID = userId }, ct);
             if (result.Success)
             {
                 return Ok();
             }
-            else
-            {
-                if (result.ErrorCode == "Auth.RefreshTokenInvalid")
+
+            return StatusCode(
+                result.Error!.Type.ToStatusCode(),
+                new
                 {
-                    return Unauthorized(new { error = result.ErrorCode });
+                    error = result.Error.Code,
+                    message = result.Error.Message
                 }
-                return BadRequest(new { error = result.ErrorCode });
-            }
+            );
         }
 
         [Authorize]
@@ -126,13 +134,16 @@ namespace Api.Controllers
             {
                 return Ok(result.Data);
             }
-            return result.ErrorCode switch
-            {
-                "Auth.UserNotFound" => NotFound(new { error = result.ErrorCode }),
-                "Auth.InvalidUserId" => BadRequest(new { error = result.ErrorCode }),
-                _ => StatusCode(500)
-            };
+
+            return StatusCode(
+                result.Error!.Type.ToStatusCode(),
+                new
+                {
+                    error = result.Error.Code,
+                    message = result.Error.Message
+                }
+            );
         }
 
-    }
+        }
 }

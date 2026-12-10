@@ -33,13 +33,20 @@ namespace Application.Features.Categories.DeleteCategory
             Category? category = await _categoryRepository.GetByIdAsync(request.Id, cancellationToken);
 
             if (category == null)
-                return ResultOfT<bool>.Failed("Category.NotFound");
+                return ResultOfT<bool>.Failed(new Error("Category.NotFound","The requested category was not found.",
+                   ErrorType.NotFound));
 
             bool hasCampaign = await _campaignRepository.AnyAsync(
                 c => c.CategoryId == request.Id && !c.IsDeleted, cancellationToken);
 
             if (hasCampaign)
-                return ResultOfT<bool>.Failed("Category.HasCampaigns");
+            {
+                return ResultOfT<bool>.Failed(new Error(
+                    "Category.HasCampaigns",
+                    "Cannot delete a category that has associated campaigns.",
+                    ErrorType.Conflict
+                ));
+            }
 
             category.Delete(hasCampaign, _timeProvider.GetUtcNow().UtcDateTime);
 
