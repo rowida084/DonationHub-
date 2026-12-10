@@ -6,6 +6,7 @@ using Application.Features.Categories.DTOs;
 using Application.Features.Categories.GetAllCategories;
 using Application.Features.Categories.GetCategoryById;
 using Application.Features.Categories.UpdateCategory;
+using Azure;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -42,7 +43,8 @@ namespace Api.Controllers
                 new
                 {
                     error = response.Error.Code,
-                    message = response.Error.Message
+                    message = response.Error.Message,
+                    errors = response.Error.Errors
                 }
             );
         }
@@ -73,7 +75,8 @@ namespace Api.Controllers
                 new
                 {
                     error = category.Error.Code,
-                    message = category.Error.Message
+                    message = category.Error.Message,
+                    errors = category.Error.Errors
                 }
             );
         }
@@ -94,7 +97,8 @@ namespace Api.Controllers
                 new
                 {
                     error = response.Error.Code,
-                    message = response.Error.Message
+                    message = response.Error.Message,
+                    errors= response.Error.Errors
                 }
             );
         }
@@ -116,7 +120,8 @@ namespace Api.Controllers
                 new
                 {
                     error = deleteResult.Error.Code,
-                    message = deleteResult.Error.Message
+                    message = deleteResult.Error.Message,
+                    errors= deleteResult.Error.Errors
                 }
             );
         }

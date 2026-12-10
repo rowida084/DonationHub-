@@ -46,7 +46,8 @@ namespace Api.Controllers
                     new
                     {
                         error = result.Error.Code,
-                        message = result.Error.Message
+                        message = result.Error.Message,
+                        errors = result.Error.Errors
                     }
                 );
             }
@@ -67,7 +68,8 @@ namespace Api.Controllers
                 new
                 {
                     error = result.Error.Code,
-                    message = result.Error.Message
+                    message = result.Error.Message,
+                    errors= result.Error.Errors
                 }
             );
         }
@@ -88,7 +90,8 @@ namespace Api.Controllers
                     new
                     {
                         error = result.Error.Code,
-                        message = result.Error.Message
+                        message = result.Error.Message,
+                        errors=result.Error.Errors
                     }
                 );
             }
@@ -114,7 +117,8 @@ namespace Api.Controllers
                 new
                 {
                     error = result.Error.Code,
-                    message = result.Error.Message
+                    message = result.Error.Message,
+                    errors=result.Error.Errors
                 }
             );
         }
@@ -140,7 +144,8 @@ namespace Api.Controllers
                 new
                 {
                     error = result.Error.Code,
-                    message = result.Error.Message
+                    message = result.Error.Message,
+                    errors=result.Error.Errors
                 }
             );
         }

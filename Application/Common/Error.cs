@@ -7,6 +7,7 @@ namespace Application.Common
     public record Error(
        string Code,
        string Message,
-       ErrorType Type
+       ErrorType Type,
+         Dictionary<string, string[]>? Errors = null
    );
 }

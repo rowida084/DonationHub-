@@ -1,6 +1,8 @@
-﻿namespace Application.Common
+﻿using Application.Abstractions.Interfaces;
+
+namespace Application.Common
 {
-    public class ResultOfT<T>
+    public class ResultOfT<T> : IResult<ResultOfT<T>>
     {
         public bool Success { get; private set; }
         public Error? Error { get; private set; }
@@ -18,6 +20,15 @@
         public static ResultOfT<T> Failed(Error error)
         {
             return new ResultOfT<T>(false, error, default(T));
+        }
+        public static ResultOfT<T> ValidationFailure(Dictionary<string, string[]> errors)
+        {
+            return Failed(new Error(
+                "Validation.Failed",
+                "One or more validation errors occurred.",
+                ErrorType.Validation,
+                errors
+            ));
         }
     }
 }
