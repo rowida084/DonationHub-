@@ -1,15 +1,9 @@
 using Api.OpenApi;
 using Application;
 using Application.Options;
-using Domain.Entities;
 using Infrastructure;
-using Infrastructure.Data;
 using Infrastructure.Identity;
 using Infrastructure.Options;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration.Json;
-using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);

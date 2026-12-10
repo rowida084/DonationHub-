@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Application.Common;
+using MediatR;
 
 namespace Application.Features.Auth.Logout
 {
-    internal class LogoutCommand
-    {
-    }
+    public record LogoutCommand(string RefreshToken,Guid UserID) : IRequest<Result>;
+
 }

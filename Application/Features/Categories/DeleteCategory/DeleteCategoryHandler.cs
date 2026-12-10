@@ -30,20 +30,20 @@ namespace Application.Features.Categories.DeleteCategory
             DeleteCategoryCommand request,
             CancellationToken cancellationToken)
         {
-            Category? category = await _categoryRepository.GetByIdAsync(request.Id);
+            Category? category = await _categoryRepository.GetByIdAsync(request.Id, cancellationToken);
 
             if (category == null)
                 return ResultOfT<bool>.Failed("Category.NotFound");
 
             bool hasCampaign = await _campaignRepository.AnyAsync(
-                c => c.CategoryId == request.Id && !c.IsDeleted);
+                c => c.CategoryId == request.Id && !c.IsDeleted, cancellationToken);
 
             if (hasCampaign)
                 return ResultOfT<bool>.Failed("Category.HasCampaigns");
 
             category.Delete(hasCampaign, _timeProvider.GetUtcNow().UtcDateTime);
 
-            await _unitOfWork.CompleteAsync();
+            await _unitOfWork.CompleteAsync(cancellationToken);
 
             return ResultOfT<bool>.Succeeded(true);
         }

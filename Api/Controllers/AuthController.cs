@@ -1,8 +1,12 @@
-﻿using Application.Abstractions.Services;
-using Application.Common;
+﻿using Application.Common;
 using Application.Features.Auth.DTOs;
+using Application.Features.Auth.GetCurrentUser;
+using Application.Features.Auth.Login;
+using Application.Features.Auth.Logout;
+using Application.Features.Auth.RefreshToken;
+using Application.Features.Auth.Register;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 //using Microsoft.Identity.Client.NativeInterop;
@@ -13,17 +17,19 @@ namespace Api.Controllers
     [Route("api/v1/auth")]
     public class AuthController : ControllerBase
     {
-        private readonly IAuthService _authService;
-       public AuthController(IAuthService authService)
+        //private readonly IAuthService _authService;
+        private readonly IMediator _mediator;
+        public AuthController(IMediator mediator)
         {
-            _authService = authService;
+            // _authService = authService;
+            _mediator = mediator;
         }
         [AllowAnonymous]
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        public async Task<IActionResult> Register([FromBody] RegisterCommand request, CancellationToken ct)
         {
-            Result result= await _authService.RegisterAsync(request);
-            if(result.Success)
+            Result result = await _mediator.Send(request,ct);
+            if (result.Success)
             {
                 return StatusCode(StatusCodes.Status201Created);
             }
@@ -40,9 +46,9 @@ namespace Api.Controllers
 
         [AllowAnonymous]
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody]LoginRequest request)
+        public async Task<IActionResult> Login([FromBody] LoginCommand request, CancellationToken ct)
         {
-             ResultOfT < LoginResponse > result = await _authService.LoginAsync(request);
+            ResultOfT<LoginResponse> result = await _mediator.Send(request,ct);
             if (result.Success)
             {
                 return Ok(result.Data);
@@ -58,10 +64,10 @@ namespace Api.Controllers
         }
         [AllowAnonymous]
         [HttpPost("refresh")]
-        public async Task<IActionResult> RefreshToken([FromBody] RefreshRequest request)
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshCommand request, CancellationToken ct)
         {
-            ResultOfT < LoginResponse > result= await _authService.RefreshAsync(request);
-            if(result.Success)
+            ResultOfT<LoginResponse> result = await _mediator.Send(request, ct);
+            if (result.Success)
             {
                 return Ok(result.Data);
             }
@@ -82,24 +88,24 @@ namespace Api.Controllers
         }
         [Authorize]
         [HttpPost("logout")]
-        public async Task<IActionResult> Logout([FromBody] RefreshRequest request)
+        public async Task<IActionResult> Logout([FromBody] LogoutCommand request, CancellationToken ct)
         {
             string? userIdString = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
             if ((userIdString == null) || !(Guid.TryParse(userIdString, out Guid userId)))
             {
                 return Unauthorized();
             }
-            
-            Result result=await _authService.LogoutAsync(request, userId);
+
+            Result result = await _mediator.Send(request with { UserID = userId },ct);
             if (result.Success)
             {
                 return Ok();
             }
             else
             {
-                if(result.ErrorCode == "Auth.RefreshTokenInvalid")
+                if (result.ErrorCode == "Auth.RefreshTokenInvalid")
                 {
-                    return Unauthorized(new {error=result.ErrorCode});
+                    return Unauthorized(new { error = result.ErrorCode });
                 }
                 return BadRequest(new { error = result.ErrorCode });
             }
@@ -107,7 +113,7 @@ namespace Api.Controllers
 
         [Authorize]
         [HttpGet("me")]
-        public async Task<IActionResult> GetCurrentUser()
+        public async Task<IActionResult> GetCurrentUser(CancellationToken ct)
         {
             string? userIdString = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
             Guid.TryParse(userIdString, out Guid userId);
@@ -115,10 +121,10 @@ namespace Api.Controllers
             {
                 return Unauthorized();
             }
-          ResultOfT<CurrentUserResponse> result =await _authService.GetCurrentUserAsync(userId);
-            if(result.Success)
+            ResultOfT<CurrentUserResponse> result = await _mediator.Send(new GetCurrentUserQuery(userId), ct);
+            if (result.Success)
             {
-                  return Ok(result.Data);
+                return Ok(result.Data);
             }
             return result.ErrorCode switch
             {

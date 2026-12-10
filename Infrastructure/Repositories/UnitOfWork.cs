@@ -13,9 +13,9 @@ namespace Infrastructure.Repositories
         {
             _context = context;
         }
-        public async Task<int> CompleteAsync()
+        public async Task<int> CompleteAsync(CancellationToken ct)
         {
-          return  await _context.SaveChangesAsync();
+          return  await _context.SaveChangesAsync(ct);
         }
     }
 }

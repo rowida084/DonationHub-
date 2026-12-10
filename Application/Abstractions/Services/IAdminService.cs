@@ -8,6 +8,6 @@ namespace Application.Abstractions.Services
 {
     public interface IAdminService
     {
-        Task<Result> CreateStaffAsync(CreateStaffRequest request);
+        Task<Result> CreateStaffAsync(CreateStaffRequest request, CancellationToken ct);
     }
 }

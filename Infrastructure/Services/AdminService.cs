@@ -22,6 +22,7 @@ namespace Infrastructure.Services
         private readonly ILogger<AdminService> _logger;
       
         private readonly UserManager<ApplicationUser> _userManager;
+      
 
         public AdminService( TimeProvider timeProvider, ILogger<AdminService> logger, UserManager<ApplicationUser> userManager)
         {
@@ -30,7 +31,7 @@ namespace Infrastructure.Services
             _userManager = userManager;
         }
 
-        public async Task<Result> CreateStaffAsync(CreateStaffRequest request)
+        public async Task<Result> CreateStaffAsync(CreateStaffRequest request, CancellationToken ct)
         {
             if (request is null)
             {

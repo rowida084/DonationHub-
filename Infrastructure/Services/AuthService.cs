@@ -7,16 +7,9 @@ using Application.Options;
 using Domain.Constatnts;
 using Domain.Entities;
 using Infrastructure.Identity;
-using Infrastructure.Repositories;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System;
-using System.Collections.Generic;
-using System.Security.Claims;
-using System.Text;
 namespace Infrastructure.Services
 {
     public class AuthService : IAuthService
@@ -31,8 +24,8 @@ namespace Infrastructure.Services
         private readonly ILogger<AuthService> _logger;
         private readonly ITokenService _tokenService;
         public AuthService(UserManager<ApplicationUser> userManager, TimeProvider timeProvider
-            ,ILogger<AuthService> logger, IOptions<JwtOptions> jwtOptions
-            ,ITokenService tokenService,IGenericRepository<RefreshToken> refreshTokenRepository 
+            , ILogger<AuthService> logger, IOptions<JwtOptions> jwtOptions
+            , ITokenService tokenService, IGenericRepository<RefreshToken> refreshTokenRepository
             , IUnitOfWork unitOfWork,
             IGenericRepository<ApplicationUser> applicationUserRepository)
         {
@@ -46,7 +39,7 @@ namespace Infrastructure.Services
             _applicationUserRepository = applicationUserRepository;
         }
 
-        public async Task<ResultOfT<LoginResponse>> LoginAsync(LoginRequest request)
+        public async Task<ResultOfT<LoginResponse>> LoginAsync(LoginRequest request,CancellationToken ct)
         {
             ApplicationUser? user = await _userManager.FindByEmailAsync(request.Email);
             if (user == null)
@@ -56,14 +49,14 @@ namespace Infrastructure.Services
             }
             else
             {
-                bool checkPassword =await _userManager.CheckPasswordAsync(user,request.Password);
+                bool checkPassword = await _userManager.CheckPasswordAsync(user, request.Password);
                 if (checkPassword)
-                {               
-                    if(user.IsActive)
+                {
+                    if (user.IsActive)
                     {
                         IList<string> roles = await _userManager.GetRolesAsync(user);
                         string accessToken = _tokenService.GenerateAccessToken(user.Id,
-                            user.Email,roles);
+                            user.Email, roles);
                         string refreshToken = _tokenService.GenerateRefreshToken();
 
                         string refreshTokenHash = _tokenService.HashRefreshToken(refreshToken);
@@ -85,8 +78,8 @@ namespace Infrastructure.Services
                             RefreshToken = refreshToken,
                             ExpiresIn = _jwtOptions.ExpiryMinutes * 60
                         };
-                        await _refreshTokenRepository.AddAsync(refreshTokenEntity);
-                        await _unitOfWork.CompleteAsync();
+                        await _refreshTokenRepository.AddAsync(refreshTokenEntity,ct);
+                        await _unitOfWork.CompleteAsync(ct);
                         return ResultOfT<LoginResponse>.Succeeded(response);
                     }
                     else
@@ -103,36 +96,36 @@ namespace Infrastructure.Services
             }
         }
 
-        
-        public async Task<Result> RegisterAsync(RegisterRequest request)
+
+        public async Task<Result> RegisterAsync(RegisterRequest request, CancellationToken ct)
         {
             ApplicationUser newUser = ApplicationUser.Create(request.Email, request.Email, request.FullName,
                  _timeProvider.GetUtcNow().UtcDateTime, request.PreferredLanguage);
 
-            IdentityResult result = await _userManager.CreateAsync(newUser,request.Password);
+            IdentityResult result = await _userManager.CreateAsync(newUser, request.Password);
 
             if (result.Succeeded)
             {
-             IdentityResult addRoleResult = await  _userManager.AddToRoleAsync(newUser,ApplicationRoles.Donor);
+                IdentityResult addRoleResult = await _userManager.AddToRoleAsync(newUser, ApplicationRoles.Donor);
                 if (addRoleResult.Succeeded)
                 {
                     return Result.Succeeded();
                 }
                 else
                 {
-                _logger.LogError(
-                "Failed to add Donor role to user {UserId}. Errors: {Errors}",
-                newUser.Id,
-                string.Join(", ", addRoleResult.Errors.Select(e => e.Code)));
+                    _logger.LogError(
+                    "Failed to add Donor role to user {UserId}. Errors: {Errors}",
+                    newUser.Id,
+                    string.Join(", ", addRoleResult.Errors.Select(e => e.Code)));
 
 
-                    IdentityResult deleteResult= await _userManager.DeleteAsync(newUser);
-                    if(!deleteResult.Succeeded)
+                    IdentityResult deleteResult = await _userManager.DeleteAsync(newUser);
+                    if (!deleteResult.Succeeded)
                     {
                         _logger.LogError("Failed to delete user {UserId}. Errors: {Errors}",
                             newUser.Id, string.Join(", ", deleteResult.Errors.Select(e => e.Code)));
                     }
-                return Result.Failed("Auth.RegistrationFailed");
+                    return Result.Failed("Auth.RegistrationFailed");
                 }
             }
             else
@@ -147,7 +140,7 @@ namespace Infrastructure.Services
                 return Result.Failed("Auth.RegistrationFailed");
             }
         }
-        public async Task<ResultOfT<LoginResponse>> RefreshAsync(RefreshRequest request)
+       public async Task<ResultOfT<LoginResponse>> RefreshAsync(RefreshRequest request, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(request.RefreshToken))
             {
@@ -155,30 +148,30 @@ namespace Infrastructure.Services
                 return ResultOfT<LoginResponse>.Failed("Auth.RefreshTokenInvalid");
             }
             string hashedToken = _tokenService.HashRefreshToken(request.RefreshToken);
-            RefreshToken? token =await  _refreshTokenRepository.GetFirstOrDefaultAsync(x => x.TokenHash == hashedToken);
+            RefreshToken? token = await _refreshTokenRepository.GetFirstOrDefaultAsync(x => x.TokenHash == hashedToken,ct);
 
-            if ((token == null)||(token.ExpiresAt <= _timeProvider.GetUtcNow().UtcDateTime) || (token.RevokedAt != null)||(token.ReplacedByTokenId != null))
-            {
+            if ((token == null) || (token.ExpiresAt <= _timeProvider.GetUtcNow().UtcDateTime) || (token.RevokedAt != null) || (token.ReplacedByTokenId != null))
+            { 
                 _logger.LogWarning("Refresh token validation failed. Token was not found, expired, revoked, or replaced.");
                 return ResultOfT<LoginResponse>.Failed("Auth.RefreshTokenInvalid");
             }
             ApplicationUser? user = await _userManager.FindByIdAsync(token.UserId.ToString());
             if (user == null)
             {
-                _logger.LogWarning("Refresh token belongs to a non-existing user. UserId: {UserId}",token.UserId);
+                _logger.LogWarning("Refresh token belongs to a non-existing user. UserId: {UserId}", token.UserId);
                 return ResultOfT<LoginResponse>.Failed("Auth.RefreshTokenInvalid");
             }
-            if(!user.IsActive)
+            if (!user.IsActive)
             {
-                _logger.LogWarning("Refresh token rejected because user account is deactivated. UserId: {UserId}",user.Id);
-                return  ResultOfT<LoginResponse>.Failed("Auth.AccountDeactivated");
+                _logger.LogWarning("Refresh token rejected because user account is deactivated. UserId: {UserId}", user.Id);
+                return ResultOfT<LoginResponse>.Failed("Auth.AccountDeactivated");
             }
 
-            IList<string>roles= await _userManager.GetRolesAsync(user);
+            IList<string> roles = await _userManager.GetRolesAsync(user);
             string AccessToken = _tokenService.GenerateAccessToken(user.Id, user.Email, roles);
             string refreshToken = _tokenService.GenerateRefreshToken();
             string refreshTokenHashed = _tokenService.HashRefreshToken(refreshToken);
-            LoginResponse response=new LoginResponse();
+            LoginResponse response = new LoginResponse();
             response.AccessToken = AccessToken;
             response.RefreshToken = refreshToken;
             response.ExpiresIn = _jwtOptions.ExpiryMinutes * 60;
@@ -196,22 +189,25 @@ namespace Infrastructure.Services
             try
             {
                 _refreshTokenRepository.Update(token);
-                await _refreshTokenRepository.AddAsync(newRefreshToken);
-                await _unitOfWork.CompleteAsync();
+                await _refreshTokenRepository.AddAsync(newRefreshToken, ct);
+                await _unitOfWork.CompleteAsync(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
-                _logger.LogError( ex, "Failed to rotate refresh token for user {UserId}",user.Id);
-
+                _logger.LogError(ex, "Failed to rotate refresh token for user {UserId}", user.Id);
                 return ResultOfT<LoginResponse>.Failed("Auth.RefreshFailed");
             }
-            _logger.LogInformation("Refresh token successfully rotated for user {UserId}",user.Id);
+            _logger.LogInformation("Refresh token successfully rotated for user {UserId}", user.Id);
             return ResultOfT<LoginResponse>.Succeeded(response);
         }
 
-        public async Task<Result> LogoutAsync(RefreshRequest request,Guid userId)
+        public async Task<Result> LogoutAsync(RefreshRequest request, Guid userId,CancellationToken ct)
         {
-            if(request==null)
+            if (request == null)
             {
                 _logger.LogWarning("Refresh request received without a refresh token.");
                 return Result.Failed("Auth.RefreshTokenInvalid");
@@ -219,10 +215,10 @@ namespace Infrastructure.Services
             if (string.IsNullOrWhiteSpace(request.RefreshToken))
             {
                 _logger.LogWarning("Refresh request received without a refresh token.");
-                return   Result.Failed("Auth.RefreshTokenInvalid");
+                return Result.Failed("Auth.RefreshTokenInvalid");
             }
             string hashToken = _tokenService.HashRefreshToken(request.RefreshToken);
-            RefreshToken? token = await _refreshTokenRepository.GetFirstOrDefaultAsync(x => x.TokenHash == hashToken);
+            RefreshToken? token = await _refreshTokenRepository.GetFirstOrDefaultAsync(x => x.TokenHash == hashToken, ct);
             if (token == null)
             {
                 _logger.LogWarning("Logout failed because refresh token was not found.");
@@ -232,7 +228,7 @@ namespace Infrastructure.Services
             if (token.UserId != userId)
             {
                 _logger.LogWarning
-                    ("Logout failed because refresh token does not belong to the authenticated user. UserId: {UserId}",userId);
+                    ("Logout failed because refresh token does not belong to the authenticated user. UserId: {UserId}", userId);
                 return Result.Failed("Auth.RefreshTokenInvalid");
             }
 
@@ -244,17 +240,21 @@ namespace Infrastructure.Services
             token.Revoke(_timeProvider.GetUtcNow().UtcDateTime);
             try
             {
-                await _unitOfWork.CompleteAsync();
+                await _unitOfWork.CompleteAsync(ct);
             }
-            catch(Exception e)
+            catch (OperationCanceledException)
             {
-                _logger.LogError(e,"Failed to logout and revoke refresh token.");
+                throw;
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to logout and revoke refresh token.");
                 return Result.Failed("Auth.LogoutFailed");
             }
             return Result.Succeeded();
         }
 
-        public async Task<ResultOfT<CurrentUserResponse>> GetCurrentUserAsync(Guid userId)
+        public async Task<ResultOfT<CurrentUserResponse>> GetCurrentUserAsync(Guid userId,CancellationToken ct)
         {
             if (userId == Guid.Empty)
             {
@@ -262,7 +262,7 @@ namespace Infrastructure.Services
                 return ResultOfT<CurrentUserResponse>.Failed("Auth.InvalidUserId");
             }
 
-            ApplicationUser? currentUser = await _applicationUserRepository.GetByIdAsync(userId);
+            ApplicationUser? currentUser = await _applicationUserRepository.GetByIdAsync(userId,ct);
 
             if (currentUser == null)
             {
@@ -283,7 +283,7 @@ namespace Infrastructure.Services
             return ResultOfT<CurrentUserResponse>.Succeeded(response);
         }
 
-        public async Task<Result> CreateStaffAsync(CreateStaffRequest request)
+        public async Task<Result> CreateStaffAsync(CreateStaffRequest request, CancellationToken ct)
         {
             if (request is null)
             {
@@ -291,20 +291,20 @@ namespace Infrastructure.Services
                 return Result.Failed("Auth.InvalidRequest");
             }
 
-            if (request.Role!=ApplicationRoles.Admin && request.Role!=ApplicationRoles.CampaignManager)
+            if (request.Role != ApplicationRoles.Admin && request.Role != ApplicationRoles.CampaignManager)
             {
                 _logger.LogWarning("Staff creation rejected because the requested role is not allowed. Role: {Role}", request.Role);
                 return Result.Failed("Auth.InvalidStaffRole");
             }
 
-            if((string.IsNullOrWhiteSpace(request.FullName)) ||(string.IsNullOrWhiteSpace(request.Email)) ||(string.IsNullOrWhiteSpace(request.Password)))
+            if ((string.IsNullOrWhiteSpace(request.FullName)) || (string.IsNullOrWhiteSpace(request.Email)) || (string.IsNullOrWhiteSpace(request.Password)))
             {
                 _logger.LogWarning("Staff creation failed because required fields are missing.");
                 return Result.Failed("Auth.InvalidRequest");
             }
             request.PreferredLanguage ??= "en";
-            request.PreferredLanguage=request.PreferredLanguage.ToLowerInvariant();
-            if (request.PreferredLanguage!= "en" && request.PreferredLanguage!= "ar")
+            request.PreferredLanguage = request.PreferredLanguage.ToLowerInvariant();
+            if (request.PreferredLanguage != "en" && request.PreferredLanguage != "ar")
             {
                 _logger.LogWarning("Staff creation rejected because the preferred language is invalid. Language: {Language}", request.PreferredLanguage);
                 return Result.Failed("Auth.InvalidPreferredLanguage");
@@ -316,34 +316,34 @@ namespace Infrastructure.Services
                 return Result.Failed("Auth.EmailAlreadyExists");
             }
 
-            ApplicationUser newStaffUser =ApplicationUser.Create(request.Email, request.Email
-                ,request.FullName,_timeProvider.GetUtcNow().UtcDateTime,request.PreferredLanguage);
+            ApplicationUser newStaffUser = ApplicationUser.Create(request.Email, request.Email
+                , request.FullName, _timeProvider.GetUtcNow().UtcDateTime, request.PreferredLanguage);
 
-           IdentityResult result= await _userManager.CreateAsync(newStaffUser,request.Password);
-            if(!result.Succeeded)
+            IdentityResult result = await _userManager.CreateAsync(newStaffUser, request.Password);
+            if (!result.Succeeded)
             {
-                _logger.LogWarning("Staff creation failed for email {Email}. Errors: {Errors}",request.Email,
+                _logger.LogWarning("Staff creation failed for email {Email}. Errors: {Errors}", request.Email,
                    string.Join(", ", result.Errors.Select(e => e.Code)));
 
                 return Result.Failed("Auth.StaffCreationFailed");
             }
 
-           IdentityResult addingResult = await _userManager.AddToRoleAsync(newStaffUser,request.Role);
+            IdentityResult addingResult = await _userManager.AddToRoleAsync(newStaffUser, request.Role);
             if (!addingResult.Succeeded)
             {
-                _logger.LogError("Failed to assign role {Role} to staff user {UserId}. Errors: {Errors}", request.Role,newStaffUser.Id,
+                _logger.LogError("Failed to assign role {Role} to staff user {UserId}. Errors: {Errors}", request.Role, newStaffUser.Id,
                  string.Join(", ", addingResult.Errors.Select(e => e.Code)));
 
-              IdentityResult deleteResult =  await _userManager.DeleteAsync(newStaffUser);
+                IdentityResult deleteResult = await _userManager.DeleteAsync(newStaffUser);
 
-                if(!deleteResult.Succeeded)
+                if (!deleteResult.Succeeded)
                 {
                     _logger.LogError("Failed to rollback staff creation. UserId: {UserId}. Errors: {Errors}", newStaffUser.Id,
                     string.Join(", ", deleteResult.Errors.Select(e => e.Code)));
                 }
                 return Result.Failed("Auth.RoleAssignmentFailed");
             }
-          
+
             return Result.Succeeded();
         }
     }

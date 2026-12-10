@@ -16,15 +16,15 @@ namespace Infrastructure.Repositories
         {
             _context = context;
         }
-        public async Task AddAsync(T entity)
+        public async Task AddAsync(T entity, CancellationToken ct)
         {
-            await _context.Set<T>().AddAsync(entity);
+            await _context.Set<T>().AddAsync(entity,ct);
         }
 
-        public async Task<T?> GetByIdAsync(Guid id)
+        public async Task<T?> GetByIdAsync(Guid id, CancellationToken ct)
         {
             return await _context.Set<T>()
-                .FirstOrDefaultAsync(x => EF.Property<Guid>(x, "Id") == id);
+                .FirstOrDefaultAsync(x => EF.Property<Guid>(x, "Id") == id,ct);
         }
         public void Remove(T entity)
         {
@@ -34,17 +34,18 @@ namespace Infrastructure.Repositories
         {
             _context.Set<T>().Update(entity);
         }
-        public async Task<T?> GetFirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
+        public async Task<T?> GetFirstOrDefaultAsync(Expression<Func<T, bool>> predicate, CancellationToken ct)
         {
-           return await  _context.Set<T>().FirstOrDefaultAsync(predicate);
+           return await  _context.Set<T>().FirstOrDefaultAsync(predicate,ct);
         }
         
-        public async Task<List<T>> GetAllAsync()
+        public async Task<List<T>> GetAllAsync(CancellationToken ct)
         {
-            return await _context.Set<T>().ToListAsync();
+            return await _context.Set<T>().ToListAsync(ct);
         }
 
-        public async Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, bool ignoreQueryFilters = false)
+        public async Task<bool> AnyAsync
+            (Expression<Func<T, bool>> predicate, CancellationToken ct, bool ignoreQueryFilters = false)
         {
 
             IQueryable<T> query = _context.Set<T>();
@@ -54,7 +55,9 @@ namespace Infrastructure.Repositories
                 query = query.IgnoreQueryFilters();
             }
 
-            return await query.AnyAsync(predicate);
+            return await query.AnyAsync(predicate,ct);
         }
+
+       
     }
 }

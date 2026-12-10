@@ -35,7 +35,8 @@ namespace Infrastructure.Services
             _campaignRepository = campaignRepository;
         }
 
-        public async Task<ResultOfT<CategoryResponse>> CreateCategoryAsync(CreateCategoryRequest request)
+        public async Task<ResultOfT<CategoryResponse>> CreateCategoryAsync
+            (CreateCategoryRequest request, CancellationToken ct)
         {
             Category newCategory;
           
@@ -50,14 +51,14 @@ namespace Infrastructure.Services
                 return  ResultOfT<CategoryResponse>.Failed("Category.InvalidData");
             }
 
-            Category? alredyExist = await _categoryRepository.GetFirstOrDefaultAsync(x => x.NameAr == request.NameAr);
+            Category? alredyExist = await _categoryRepository.GetFirstOrDefaultAsync(x => x.NameAr == request.NameAr,ct);
             if (alredyExist != null)
             {
                 _logger.LogWarning("Category creation rejected: Arabic name '{NameAr}' already exists."
                     ,request.NameAr);
                 return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
             }
-            alredyExist = await _categoryRepository.GetFirstOrDefaultAsync(x => x.NameEn == request.NameEn);
+            alredyExist = await _categoryRepository.GetFirstOrDefaultAsync(x => x.NameEn == request.NameEn,ct);
             if (alredyExist != null)
             {
                 _logger.LogWarning("Category creation rejected: English name '{NameEn}' already exists.",
@@ -65,7 +66,7 @@ namespace Infrastructure.Services
                 return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
             }
 
-            await _categoryRepository.AddAsync(newCategory);
+            await _categoryRepository.AddAsync(newCategory,ct);
 
             try
             {
@@ -98,15 +99,15 @@ namespace Infrastructure.Services
 
         }
 
-        public async Task<Result> DeleteCategoryAsync(Guid id)
+        public async Task<Result> DeleteCategoryAsync(Guid id,CancellationToken ct)
         {
-            Category? deletedCategory =await _categoryRepository.GetByIdAsync(id);
+            Category? deletedCategory =await _categoryRepository.GetByIdAsync(id, ct);
             if(deletedCategory==null)
             {
                 _logger.LogWarning("Category with ID {CategoryId} was not found.", id);
                 return Result.Failed("Category.NotFound");
             }
-            bool hasCampaign = await _campaignRepository.AnyAsync(x=>x.CategoryId == id,true);
+            bool hasCampaign = await _campaignRepository.AnyAsync(x=>x.CategoryId == id,ct,true);
             if (hasCampaign)
             {
                 _logger.LogWarning("Category with ID {CategoryId} cannot be deleted because it has campaigns.",id);
@@ -125,9 +126,9 @@ namespace Infrastructure.Services
             return Result.Succeeded();
         }
 
-        public async Task<List<CategoryResponse>> GetAllCategoriesAsync()
+        public async Task<List<CategoryResponse>> GetAllCategoriesAsync(CancellationToken ct)
         {
-            List<Category> categories = await _categoryRepository.GetAllAsync();
+            List<Category> categories = await _categoryRepository.GetAllAsync(ct);
             List<CategoryResponse> responses =
                 categories.Select(x => new CategoryResponse
                 {
@@ -141,9 +142,9 @@ namespace Infrastructure.Services
             return responses;
         }
 
-        public async Task<ResultOfT<CategoryResponse>> GetCategoryByIdAsync(Guid id)
+        public async Task<ResultOfT<CategoryResponse>> GetCategoryByIdAsync(Guid id,CancellationToken ct)
         {
-            Category? category= await _categoryRepository.GetByIdAsync(id);
+            Category? category= await _categoryRepository.GetByIdAsync(id,ct);
             if(category == null)
             {
                 _logger.LogWarning("Category with ID {CategoryId} was not found.", id);
@@ -161,9 +162,10 @@ namespace Infrastructure.Services
             return ResultOfT<CategoryResponse>.Succeeded(response);
         }
 
-        public async Task<ResultOfT<CategoryResponse>> UpdateCategoryAsync(Guid id, UpdateCategoryRequest request)
+        public async Task<ResultOfT<CategoryResponse>> UpdateCategoryAsync
+            (Guid id, UpdateCategoryRequest request,CancellationToken ct)
         {
-            Category? updatedCategory = await _categoryRepository.GetByIdAsync(id);
+            Category? updatedCategory = await _categoryRepository.GetByIdAsync(id, ct);
             if (updatedCategory == null)
             {
                 _logger.LogWarning("Category with ID {CategoryId} was not found.", id);
@@ -172,7 +174,7 @@ namespace Infrastructure.Services
             }
 
             Category? existingCategory = await _categoryRepository.GetFirstOrDefaultAsync(
-                  x => x.NameEn == request.NameEn && x.Id != id);
+                  x => x.NameEn == request.NameEn && x.Id != id, ct);
             if (existingCategory != null)
             {
                 _logger.LogWarning("Category update rejected: English name '{NameEn}' already exists.",
@@ -181,7 +183,7 @@ namespace Infrastructure.Services
             }
 
             existingCategory = await _categoryRepository.GetFirstOrDefaultAsync(
-                 x => x.NameAr == request.NameAr && x.Id != id);
+                 x => x.NameAr == request.NameAr && x.Id != id, ct);
             if (existingCategory != null)
             {
                 _logger.LogWarning("Category update rejected: Arabic name '{NameAr}' already exists.",

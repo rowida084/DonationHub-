@@ -1,19 +1,14 @@
-﻿using Infrastructure.Data.Configurations;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Application.Abstractions.Interfaces;
 using Domain.Entities;
 using DonationHub.Domain.Entities;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.AspNetCore.Identity;
 using Infrastructure.Identity;
-using Application.Abstractions.Interfaces;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 namespace Infrastructure.Data
 {
-    public class AppDbContext(DbContextOptions<AppDbContext> options) 
-        : IdentityDbContext<ApplicationUser,IdentityRole<Guid>,Guid>(options),IAppDbContext
+    public class AppDbContext(DbContextOptions<AppDbContext> options)
+        : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options), IAppDbContext
     {
         public DbSet<Campaign> Campaigns { get; set; }
 

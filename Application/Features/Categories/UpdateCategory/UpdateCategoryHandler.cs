@@ -4,9 +4,6 @@ using Application.Common;
 using Application.Features.Categories.DTOs;
 using Domain.Entities;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Application.Features.Categories.UpdateCategory
 {
@@ -24,14 +21,14 @@ namespace Application.Features.Categories.UpdateCategory
 
         public async Task<ResultOfT<CategoryResponse>> Handle(UpdateCategoryCommand request, CancellationToken cancellationToken)
         {
-            Category? category = await _categoryRepository.GetByIdAsync(request.Id);
+            Category? category = await _categoryRepository.GetByIdAsync(request.Id, cancellationToken);
             if (category == null)
             {
-               return ResultOfT<CategoryResponse>.Failed("Category.NotFound");
+                return ResultOfT<CategoryResponse>.Failed("Category.NotFound");
             }
             bool isDuplicate = await _categoryRepository.AnyAsync
-                (x => !x.IsDeleted &&x.Id != request.Id &&
-                (x.NameAr == request.NameAr || x.NameEn == request.NameEn),ignoreQueryFilters: true);
+                (x => !x.IsDeleted && x.Id != request.Id &&
+                (x.NameAr == request.NameAr || x.NameEn == request.NameEn), cancellationToken, ignoreQueryFilters: true);
 
             if (isDuplicate)
             {
@@ -40,7 +37,7 @@ namespace Application.Features.Categories.UpdateCategory
 
             category!.Update(request.NameAr, request.NameEn, request.DescriptionAr, request.DescriptionEn,
                 _timeProvider.GetUtcNow().UtcDateTime);
-            await _unitOfWork.CompleteAsync();
+            await _unitOfWork.CompleteAsync(cancellationToken);
             CategoryResponse response = new CategoryResponse
             {
                 Id = category.Id,

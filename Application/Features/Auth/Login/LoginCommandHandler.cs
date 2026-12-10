@@ -22,7 +22,7 @@ namespace Application.Features.Auth.Login
             {
                 Password = request.Password,
                 Email = request.Email
-            });
+            },cancellationToken);
         }
     }
 }

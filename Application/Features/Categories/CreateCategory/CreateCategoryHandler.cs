@@ -4,19 +4,16 @@ using Application.Common;
 using Application.Features.Categories.DTOs;
 using Domain.Entities;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Application.Features.Categories.CreateCategory
 {
     public class CreateCategoryHandler : IRequestHandler<CreateCategoryCommand, ResultOfT<CategoryResponse>>
-    { 
+    {
         private readonly IGenericRepository<Category> _categoryRepository;
         private readonly TimeProvider _timeProvider;
         private readonly IUnitOfWork _unitOfWork;
         public CreateCategoryHandler(IGenericRepository<Category> categoryRepository,
-            IUnitOfWork unitOfWork,TimeProvider timeProvider)
+            IUnitOfWork unitOfWork, TimeProvider timeProvider)
         {
             _categoryRepository = categoryRepository;
             _unitOfWork = unitOfWork;
@@ -25,10 +22,10 @@ namespace Application.Features.Categories.CreateCategory
         public async Task<ResultOfT<CategoryResponse>> Handle(CreateCategoryCommand request, CancellationToken cancellationToken)
         {
             bool isExist = await _categoryRepository.AnyAsync(c => c.NameAr == request.NameAr
-               || c.NameEn == request.NameEn);
+               || c.NameEn == request.NameEn, cancellationToken);
             if (isExist)
                 return ResultOfT<CategoryResponse>.Failed("Category.DuplicateName");
-            Category newCategory =  Category.Create
+            Category newCategory = Category.Create
             (
               request.NameAr,
               request.NameEn,
@@ -36,13 +33,13 @@ namespace Application.Features.Categories.CreateCategory
               request.DescriptionEn!,
               _timeProvider.GetUtcNow().UtcDateTime
             );
-            await _categoryRepository.AddAsync( newCategory );
+            await _categoryRepository.AddAsync(newCategory, cancellationToken);
 
-             await _unitOfWork.CompleteAsync();
-          
+            await _unitOfWork.CompleteAsync(cancellationToken);
+
             CategoryResponse response = new CategoryResponse
             {
-                Id=newCategory.Id,
+                Id = newCategory.Id,
                 NameAr = newCategory.NameAr!,
                 DescriptionAr = newCategory.DescriptionAr,
                 NameEn = newCategory.NameEn!,
@@ -50,8 +47,8 @@ namespace Application.Features.Categories.CreateCategory
                 CreatedAt = newCategory.CreatedAt,
                 UpdatedAt = newCategory.UpdatedAt
             };
-                
-            return ResultOfT<CategoryResponse>.Succeeded( response );
+
+            return ResultOfT<CategoryResponse>.Succeeded(response);
         }
     }
 }

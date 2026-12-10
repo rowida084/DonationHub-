@@ -2,7 +2,6 @@
 using Application.Abstractions.Repositories;
 using Application.Abstractions.Services;
 using Application.Options;
-using Domain.Entities;
 using Infrastructure.Data;
 using Infrastructure.Identity;
 using Infrastructure.Interceptors;
@@ -11,12 +10,10 @@ using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 
 namespace Infrastructure
@@ -43,7 +40,7 @@ namespace Infrastructure
             .AddEntityFrameworkStores<AppDbContext>()
              .AddDefaultTokenProviders();
 
-            
+
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer();
 
@@ -78,7 +75,7 @@ namespace Infrastructure
                     serviceProvider.GetRequiredService<SoftDeleteInterceptor>());
             });
 
-            services.AddScoped<IAppDbContext>(provider=>
+            services.AddScoped<IAppDbContext>(provider =>
             provider.GetRequiredService<AppDbContext>());
 
             services.AddScoped(

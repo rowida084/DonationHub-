@@ -23,9 +23,10 @@ namespace Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPost]
-        public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryCommand command)
+        public async Task<IActionResult> CreateCategory
+            ([FromBody] CreateCategoryCommand command, CancellationToken ct)
         {
-            ResultOfT<CategoryResponse> response = await _mediator.Send(command);
+            ResultOfT<CategoryResponse> response = await _mediator.Send(command,ct);
             if (response.Success)
             {
                 return CreatedAtAction(nameof(GetCategoryById),new { id = response.Data!.Id },response.Data);
@@ -41,10 +42,10 @@ namespace Api.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        public async Task<IActionResult> GetAllCategories()
+        public async Task<IActionResult> GetAllCategories(CancellationToken ct)
         {
             ResultOfT<List<CategoryResponse>> response =
-                await _mediator.Send(new GetAllCategoriesQuery());
+                await _mediator.Send(new GetAllCategoriesQuery(),ct);
 
             return Ok(response.Data);
         }
@@ -52,9 +53,9 @@ namespace Api.Controllers
 
         [AllowAnonymous]
         [HttpGet("{id:guid}")]
-        public async Task<IActionResult> GetCategoryById(Guid id)
+        public async Task<IActionResult> GetCategoryById(Guid id, CancellationToken ct)
         {
-            ResultOfT<CategoryResponse> category = await _mediator.Send(new GetCategoryByIdQuery(id));
+            ResultOfT<CategoryResponse> category = await _mediator.Send(new GetCategoryByIdQuery(id), ct);
             if (category.Success)
                 return Ok(category.Data);
             return NotFound(new { error = category.ErrorCode });
@@ -62,9 +63,10 @@ namespace Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpPut("{id:guid}")]
-        public async Task<IActionResult> UpdateCategory(Guid id, [FromBody] UpdateCategoryCommand command)
+        public async Task<IActionResult> UpdateCategory
+            (Guid id, [FromBody] UpdateCategoryCommand command, CancellationToken ct)
         {
-            ResultOfT<CategoryResponse> response = await _mediator.Send(command with { Id = id });
+            ResultOfT<CategoryResponse> response = await _mediator.Send(command with { Id = id },ct);
             if (response.Success)
             {
                 return Ok(response.Data);
@@ -80,10 +82,10 @@ namespace Api.Controllers
 
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id:guid}")]
-        public async Task<IActionResult> DeleteCategory(Guid id)
+        public async Task<IActionResult> DeleteCategory(Guid id, CancellationToken ct)
         {
             ResultOfT<bool> deleteResult =
-                await _mediator.Send(new DeleteCategoryCommand(id));
+                await _mediator.Send(new DeleteCategoryCommand(id),ct);
 
             if (deleteResult.Success)
                 return NoContent();
