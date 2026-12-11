@@ -29,49 +29,28 @@ namespace Api.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterCommand request, CancellationToken ct)
         {
-            Result result = await _mediator.Send(request,ct);
+            Result result = await _mediator.Send(request, ct);
             if (result.Success)
             {
                 return StatusCode(StatusCodes.Status201Created);
             }
-            else
-            {
-                if (result.Success)
-                {
-                    return Ok();
-                }
 
-                return StatusCode(
-                    result.Error!.Type.ToStatusCode(),
-                    new
-                    {
-                        error = result.Error.Code,
-                        message = result.Error.Message,
-                        errors = result.Error.Errors
-                    }
-                );
-            }
+
+            return this.ToProblemDetails(result.Error!);
         }
 
         [AllowAnonymous]
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginCommand request, CancellationToken ct)
         {
-            ResultOfT<LoginResponse> result = await _mediator.Send(request,ct);
+            ResultOfT<LoginResponse> result = await _mediator.Send(request, ct);
             if (result.Success)
             {
                 return Ok(result.Data);
             }
 
-            return StatusCode(
-                result.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = result.Error.Code,
-                    message = result.Error.Message,
-                    errors= result.Error.Errors
-                }
-            );
+            return this.ToProblemDetails(result.Error!);
+
         }
 
         [AllowAnonymous]
@@ -83,18 +62,8 @@ namespace Api.Controllers
             {
                 return Ok(result.Data);
             }
-            else
-            {
-                return StatusCode(
-                    result.Error!.Type.ToStatusCode(),
-                    new
-                    {
-                        error = result.Error.Code,
-                        message = result.Error.Message,
-                        errors=result.Error.Errors
-                    }
-                );
-            }
+            return this.ToProblemDetails(result.Error!);
+
         }
         [Authorize]
         [HttpPost("logout")]
@@ -111,16 +80,8 @@ namespace Api.Controllers
             {
                 return Ok();
             }
+            return this.ToProblemDetails(result.Error!);
 
-            return StatusCode(
-                result.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = result.Error.Code,
-                    message = result.Error.Message,
-                    errors=result.Error.Errors
-                }
-            );
         }
 
         [Authorize]
@@ -139,16 +100,9 @@ namespace Api.Controllers
                 return Ok(result.Data);
             }
 
-            return StatusCode(
-                result.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = result.Error.Code,
-                    message = result.Error.Message,
-                    errors=result.Error.Errors
-                }
-            );
-        }
+            return this.ToProblemDetails(result.Error!);
 
         }
+
+    }
 }

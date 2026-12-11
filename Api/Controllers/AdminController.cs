@@ -1,8 +1,6 @@
 ﻿using Api.Extensions;
-using Application.Abstractions.Services;
 using Application.Common;
 using Application.Features.Auth.CreateStaff;
-using Application.Features.Auth.DTOs;
 using Domain.Constatnts;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -15,11 +13,11 @@ namespace Api.Controllers
     [Authorize(Roles = ApplicationRoles.Admin)]
     public class AdminController : ControllerBase
     {
-       // private readonly IAdminService _adminService;
+        // private readonly IAdminService _adminService;
         private readonly IMediator _mediator;
         public AdminController(IMediator mediator)
         {
-           // _adminService = adminService;
+            // _adminService = adminService;
             _mediator = mediator;
         }
 
@@ -33,20 +31,7 @@ namespace Api.Controllers
                 return StatusCode(StatusCodes.Status201Created);
             }
 
-
-            if (result.Success)
-                return Ok();
-
-            return StatusCode(
-                result.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = result.Error.Code,
-                    message = result.Error.Message,
-                    errors= result.Error.Errors
-                }
-            );
-
+            return this.ToProblemDetails(result.Error!);
         }
     }
 }

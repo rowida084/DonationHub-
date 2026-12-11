@@ -1,3 +1,4 @@
+using Api.ExceptionHandling;
 using Api.OpenApi;
 using Application;
 using Application.Options;
@@ -63,6 +64,9 @@ builder.Services
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -78,6 +82,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -87,6 +92,7 @@ if (app.Environment.IsDevelopment())
     //app.UseSwaggerUI();
 
 }
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();

@@ -6,7 +6,6 @@ using Application.Features.Categories.DTOs;
 using Application.Features.Categories.GetAllCategories;
 using Application.Features.Categories.GetCategoryById;
 using Application.Features.Categories.UpdateCategory;
-using Azure;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +27,7 @@ namespace Api.Controllers
         public async Task<IActionResult> CreateCategory
             ([FromBody] CreateCategoryCommand command, CancellationToken ct)
         {
-            ResultOfT<CategoryResponse> response = await _mediator.Send(command,ct);
+            ResultOfT<CategoryResponse> response = await _mediator.Send(command, ct);
             if (response.Success)
             {
                 return CreatedAtAction(
@@ -38,15 +37,7 @@ namespace Api.Controllers
                 );
             }
 
-            return StatusCode(
-                response.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = response.Error.Code,
-                    message = response.Error.Message,
-                    errors = response.Error.Errors
-                }
-            );
+            return this.ToProblemDetails(response.Error!);
         }
 
         [AllowAnonymous]
@@ -54,7 +45,7 @@ namespace Api.Controllers
         public async Task<IActionResult> GetAllCategories(CancellationToken ct)
         {
             ResultOfT<List<CategoryResponse>> response =
-                await _mediator.Send(new GetAllCategoriesQuery(),ct);
+                await _mediator.Send(new GetAllCategoriesQuery(), ct);
 
             return Ok(response.Data);
         }
@@ -70,15 +61,7 @@ namespace Api.Controllers
                 return Ok(category.Data);
             }
 
-            return StatusCode(
-                category.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = category.Error.Code,
-                    message = category.Error.Message,
-                    errors = category.Error.Errors
-                }
-            );
+            return this.ToProblemDetails(category.Error!);
         }
 
         [Authorize(Roles = "Admin")]
@@ -92,15 +75,7 @@ namespace Api.Controllers
                 return Ok(response.Data);
             }
 
-            return StatusCode(
-                response.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = response.Error.Code,
-                    message = response.Error.Message,
-                    errors= response.Error.Errors
-                }
-            );
+            return this.ToProblemDetails(response.Error!);
         }
 
 
@@ -115,15 +90,7 @@ namespace Api.Controllers
                 return NoContent();
             }
 
-            return StatusCode(
-                deleteResult.Error!.Type.ToStatusCode(),
-                new
-                {
-                    error = deleteResult.Error.Code,
-                    message = deleteResult.Error.Message,
-                    errors= deleteResult.Error.Errors
-                }
-            );
+            return this.ToProblemDetails(deleteResult.Error!);
         }
-        }
+    }
 }
