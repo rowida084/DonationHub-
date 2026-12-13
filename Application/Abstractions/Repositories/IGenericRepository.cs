@@ -7,7 +7,7 @@ namespace Application.Abstractions.Repositories
         Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken );
 
         Task AddAsync(T entity, CancellationToken cancellationToken );
-
+        void SetOriginalRowVersion(T entity, byte[] rowVersion);
         void Update(T entity);
 
         void Remove(T entity);

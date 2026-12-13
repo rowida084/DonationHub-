@@ -1,4 +1,5 @@
 ﻿using Domain.Entities.Contract;
+using Domain.Exceptions;
 using DonationHub.Domain.Entities;
 
 namespace Domain.Entities
@@ -20,7 +21,7 @@ namespace Domain.Entities
         public DateTime CreatedAt { get; private set; }
         public DateTime UpdatedAt { get; private set; }
         public bool IsDeleted { get; set; }
-        public byte[]? RowVersion { get; private set; }
+        public byte[] RowVersion { get; private set; } = [];
         public DateTime? DeletedAtUtc { get; set; }
 
         private Campaign()
@@ -54,10 +55,10 @@ namespace Domain.Entities
         {
 
             if (goalAmount <= 0)
-                throw new ArgumentException("Goal amount must be greater than zero.");
+                throw new CampaignInvalidGoalAmountException();
 
             if (endDate <= currentTime)
-                throw new ArgumentException("End date must be in the future.");
+                throw new CampaignEndDateInPastException();
 
             return new Campaign
             {
@@ -83,8 +84,7 @@ namespace Domain.Entities
         private void EnsureCanUpdateEndDate(DateTime newEndDate, DateTime currentTime)
         {
             if (newEndDate <= currentTime)
-                throw new ArgumentException("The new end date must be in the future",
-                    nameof(newEndDate));
+                throw new CampaignEndDateInPastException();
         }
         public void UpdateEndDate(DateTime newEndDate, DateTime currentTime)
         {
@@ -103,7 +103,7 @@ namespace Domain.Entities
 
             return false;
         }
-        public void AddDonation(Donation donation)
+        public void AddDonation(Donation donation, DateTime currentTime)
         {
             if (donation == null)
                 throw new ArgumentNullException("Can't Accept Nullable Donation.");
@@ -112,8 +112,7 @@ namespace Domain.Entities
                 throw new InvalidOperationException
                     ("Only succeeded donations can update raised amount.");
 
-            if (Status != CampaignStatus.Active)
-                throw new InvalidOperationException("Only active campaigns can receive successful donations.");
+            EnsureCanReceiveDonation(currentTime);
 
             if (Id != donation.CampaignId)
                 throw new ArgumentException
@@ -126,12 +125,11 @@ namespace Domain.Entities
         public void UpdateGoalAmount(decimal newGoalAmount)
         {
             if (newGoalAmount <= 0)
-                throw new ArgumentException("Goal amount must be greater than zero.");
+                throw new CampaignInvalidGoalAmountException();
 
-            if (GoalAmount < RaisedAmount)
+            if (newGoalAmount < RaisedAmount)
             {
-                throw new InvalidOperationException
-                    ("Goal amount cannot be lower than raised amount.");
+                throw new CampaignGoalBelowRaisedException();
             }
 
             GoalAmount = newGoalAmount;
@@ -151,9 +149,43 @@ namespace Domain.Entities
             Status = newStatus;
         }
 
-        public void SoftDelete()
+        public void SoftDelete(DateTime deletedAtUtc)
         {
             IsDeleted = true;
+            DeletedAtUtc = deletedAtUtc;
         }
+
+        public void Update(
+            string titleAr,
+            string titleEn,
+            string descriptionAr,
+            string descriptionEn,
+            decimal goalAmount,
+            DateTime endDate,
+            Guid categoryId,
+            DateTime currentDate)
+        {
+            if (Status != CampaignStatus.Active)
+                throw new CampaignNotActiveException();
+
+            if (goalAmount <= 0)
+                throw new CampaignInvalidGoalAmountException();
+
+            if (goalAmount < RaisedAmount)
+                throw new CampaignGoalBelowRaisedException();
+
+            if (endDate <= currentDate)
+                throw new CampaignEndDateInPastException();
+
+            TitleAr = titleAr;
+            TitleEn = titleEn;
+            DescriptionAr = descriptionAr;
+            DescriptionEn = descriptionEn;
+            GoalAmount = goalAmount;
+            EndDate = endDate;
+            CategoryId = categoryId;
+            UpdatedAt = currentDate;
+        }
+
     }
 }
