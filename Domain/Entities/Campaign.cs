@@ -29,17 +29,13 @@ namespace Domain.Entities
 
         }
 
-        public void EnsureCanReceiveDonation(DateTime curretDate)
+        public void EnsureCanReceiveDonation(DateTime currentDate)
         {
             if (Status != CampaignStatus.Active)
-            {
-                throw new InvalidOperationException("This Compain is not active now");
-            }
+                throw new CampaignNotActiveException();
 
-            if (EndDate <= curretDate)
-            {
-                throw new InvalidOperationException("Campaign has expired.");
-            }
+            if (EndDate <= currentDate)
+                throw new CampaignExpiredException();
         }
         public static Campaign Create(
         string titleAr,

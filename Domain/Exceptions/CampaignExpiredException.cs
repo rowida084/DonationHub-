@@ -1,10 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Domain.Exceptions
+﻿namespace Domain.Exceptions
 {
-    internal class CampaignExpiredException
+    public class CampaignExpiredException : Exception
     {
+        public CampaignExpiredException()
+            : base("Campaign has expired.")
+        {
+        }
     }
 }

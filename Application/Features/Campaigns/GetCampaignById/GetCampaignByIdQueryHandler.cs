@@ -24,7 +24,7 @@ namespace Application.Features.Campaigns.GetCampaignById
                 return ResultOfT<GetCampaignByIdResponse>.Failed
                     (new Error("Campaign.NotFound", "Campaign not found.", ErrorType.NotFound));
 
-            bool isArabic = request.language.ToLower() == "ar";
+            bool isArabic = string.Equals(request.language, "ar", StringComparison.OrdinalIgnoreCase);
             string title = isArabic ? campaign.TitleAr : campaign.TitleEn;
             string description = isArabic ? campaign.DescriptionAr : campaign.DescriptionEn;
             decimal progressPercent = Math.Min(100m, campaign.RaisedAmount / campaign.GoalAmount * 100m);
@@ -44,7 +44,8 @@ namespace Application.Features.Campaigns.GetCampaignById
                 GoalAmount = campaign.GoalAmount,
                 RaisedAmount = campaign.RaisedAmount,
                 DaysLeft = daysLeft,
-                ProgressPercent = progressPercent
+                ProgressPercent = progressPercent,
+                BannerFileName = campaign.BannerFileName,
             };
             return ResultOfT<GetCampaignByIdResponse>.Succeeded(response);
         }

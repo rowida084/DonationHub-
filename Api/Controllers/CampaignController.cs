@@ -25,8 +25,19 @@ namespace Api.Controllers
         {
             _mediator = mediator;
         }
+        private string GetLanguage()
+        {
+            string acceptLanguage = Request.Headers["Accept-Language"].ToString();
+
+            string language = acceptLanguage.Split(',')[0].Trim();
+
+            return language.Equals("ar", StringComparison.OrdinalIgnoreCase)
+                || language.StartsWith("ar-", StringComparison.OrdinalIgnoreCase)
+                ? "ar"
+                : "en";
+        }
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateCampaignRequest request,CancellationToken ct)
+        public async Task<IActionResult> Create([FromBody] CreateCampaignRequest request, CancellationToken ct)
         {
             Guid userId = User.GetUserId();
             CreateCampaignCommand command = new(
@@ -41,21 +52,19 @@ namespace Api.Controllers
             ResultOfT<CampaignResponse> result = await _mediator.Send(command, ct);
             if (result.Success)
             {
-                return CreatedAtAction(nameof(GetById),new { id = result.Data!.Id },result.Data);
+                return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
             }
             return this.ToProblemDetails(result.Error!);
         }
 
         [HttpGet("{id:guid}")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetById(Guid id,CancellationToken ct)
+        public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
         {
-            string acceptLanguage = Request.Headers["Accept-Language"].ToString();
-            string language = acceptLanguage.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-                ? "ar": "en";
-            ResultOfT<GetCampaignByIdResponse> response = 
-                await _mediator.Send(new GetCampaignByIdQuery(id, language),ct);
-            if(!response.Success)
+            string language = GetLanguage();
+            ResultOfT<GetCampaignByIdResponse> response =
+                await _mediator.Send(new GetCampaignByIdQuery(id, language), ct);
+            if (!response.Success)
             {
                 return this.ToProblemDetails(response.Error!);
             }
@@ -64,33 +73,33 @@ namespace Api.Controllers
 
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateCampaignRequest request, CancellationToken ct)
-        { 
-                UpdateCampaignCommand command = new(
-                    id,
-                    request.TitleAr,
-                    request.TitleEn,
-                    request.DescriptionAr,
-                    request.DescriptionEn,
-                    request.GoalAmount,
-                    request.EndDate,
-                    request.CategoryId,
-                    request.RowVersion
-                );
+        {
+            UpdateCampaignCommand command = new(
+                id,
+                request.TitleAr,
+                request.TitleEn,
+                request.DescriptionAr,
+                request.DescriptionEn,
+                request.GoalAmount,
+                request.EndDate,
+                request.CategoryId,
+                request.RowVersion
+            );
 
-                ResultOfT<CampaignResponse> response = await _mediator.Send(command, ct);
+            ResultOfT<CampaignResponse> response = await _mediator.Send(command, ct);
 
-                if (!response.Success)
-                {
-                    return this.ToProblemDetails(response.Error!);
-                }
-
-                return Ok(response.Data);
+            if (!response.Success)
+            {
+                return this.ToProblemDetails(response.Error!);
             }
+
+            return Ok(response.Data);
+        }
 
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid Id, CancellationToken ct)
         {
-            Result result = await _mediator.Send(new DeleteCampaignCommand(Id) ,ct);
+            Result result = await _mediator.Send(new DeleteCampaignCommand(Id), ct);
             if (!result.Success)
             {
                 return this.ToProblemDetails(result.Error!);
@@ -102,10 +111,7 @@ namespace Api.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> GetAll(CancellationToken ct)
         {
-            string acceptLanguage = Request.Headers["Accept-Language"].ToString();
-
-            string language = acceptLanguage.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-                ? "ar" : "en";
+            string language = GetLanguage();
 
             ResultOfT<List<GetCampaignsResponse>> response =
                 await _mediator.Send(new GetCampaignsQuery(language), ct);
@@ -120,10 +126,7 @@ namespace Api.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> GetSuccessStories(CancellationToken ct)
         {
-            string acceptLanguage = Request.Headers["Accept-Language"].ToString();
-
-            string language = acceptLanguage.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
-                ? "ar" : "en";
+            string language = GetLanguage();
 
             ResultOfT<List<GetCampaignsResponse>> response =
                 await _mediator.Send(new GetSuccessStoriesQuery(language), ct);
@@ -134,4 +137,4 @@ namespace Api.Controllers
             return Ok(response.Data);
         }
     }
-    }
+}

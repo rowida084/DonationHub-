@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Application.Features.Campaigns.DTOs
+﻿namespace Application.Features.Campaigns.DTOs
 {
     public class GetCampaignByIdResponse
     {
@@ -17,7 +13,7 @@ namespace Application.Features.Campaigns.DTOs
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         public decimal ProgressPercent { get; set; }
-        public string? BannerFileName { get; private set; }
+        public string? BannerFileName { get; set; }
         public int DaysLeft { get; set; }
     }
 }
